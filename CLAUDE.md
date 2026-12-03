@@ -1,34 +1,32 @@
 # Team Toytubbies — Kodikos 3 Hackathon Context
 
-> Read this first. Keep it updated. Anything marked `TODO` gets filled at kickoff (Thu 03 Dec, 20:00).
 
 ## Event
 - **Kodikos 3** (Ingeniums Club) — theme: **"Hack the Future of Business"** (bridge business + tech: automation, data-driven strategy, real business problems).
 - **Venue:** ESI Sidi Bel Abbès. **Start:** Thu 03 Dec 2026, 20:00 (check-in 17:00, opening 19:00, dinner 22:00–22:30).
-- **Duration:** site says both "36 hours" and "48-hour challenge" → confirm the exact deadline with organizers. `TODO: submission deadline = ____`
+
 - **Field:** 16 teams / 64 participants. We are a team of 4.
-- **Rules & judging criteria:** `TODO: paste here at kickoff (criteria, weights, submission format, demo length, allowed tech/AI tools)`
 
 ## The challenge
-- **Problem statement given:** `TODO`
+- **Problem statement given:** we should 
 - **Chosen problem / user / pain point:** `TODO`
 - **One-line pitch:** `TODO: For <who>, <product> does <what> so they <outcome>, unlike <alternative>.`
-- **Why we win (judging angle):** `TODO`
+- **Why we win (judging angle):we should do a product that well give us money
 
 ## Team
 | Member | Role | Owns |
 |---|---|---|
 | Katia | Tech lead / full stack | architecture, backend (Node/Express), integration |
-| `TODO` | Frontend / UI | |
-| `TODO` | AI / data | |
-| `TODO` | Pitch / product / demo | |
+| `fatima` | Frontend / UI | |
+| `ghada ` | AI / data | |
+| `ahlem` | Pitch / product / demo | |
 
 ## Default stack (change only if the challenge forces it)
 - Frontend: Next.js (App Router) + Tailwind + shadcn/ui
-- Backend: Node.js + Express (or Next route handlers if small)
+- Backend:  Next.js
 - DB: Postgres (Neon) with Drizzle or Prisma
 - AI: LLM API calls with strict JSON outputs, one prompt file per feature
-- Deploy: Vercel (front) + Render/Railway (API). Deploy on Day 1, not on the last hour.
+- Deploy: Vercel (front) + Render (API). Deploy on Day 1, not on the last hour.
 
 ## Working rules (for Claude Code and Copilot)
 1. **Demo-first.** Always protect one end-to-end happy path that works live. Features outside it are secondary.
@@ -49,4 +47,3 @@
 - **Last 6h:** FREEZE features. Demo script, slides, video backup, README, rehearsals x3.
 
 ## Status log (update every few hours)
-- `TODO`
