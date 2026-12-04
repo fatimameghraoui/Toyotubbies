@@ -4,6 +4,76 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Qist client-side tokens (Figma: "client side" page). Used as bg-qist-*, text-qist-*, border-qist-*. */
+:root {
+  --qist-bg: #fffbfa;
+  --qist-surface: #ffffff;
+  --qist-ink: #282326;
+  --qist-muted: #645a5b;
+  --qist-line: #e9ddda;
+  --qist-primary: #c42b37;
+  --qist-primary-soft: #faece9;
+  --qist-primary-ring: #f2b1ab;
+  --qist-primary-disabled: #efd8d5;
+  --qist-primary-disabled-ink: #68343a;
+  --qist-secondary: #f8e1dd;
+  --qist-link: #a52a33;
+  --qist-eyebrow: #a82b35;
+  --qist-brand-deep: #92232d;
+  --qist-hero: #f54d4d;
+  --qist-hero-ink: #30191b;
+  --qist-danger: #8a1f3d;
+  --qist-danger-soft: #f9e9ee;
+  --qist-success: #0e6f62;
+  --qist-success-soft: #e5f3ef;
+  --qist-warning: #79520c;
+  --qist-warning-soft: #fff1d4;
+  --qist-card-tag: #66363d;
+  --qist-card-from: #b62835;
+  --qist-card-via: #51232a;
+  --qist-card-to: #2d2024;
+  --qist-black: #000000;
+  --qist-radius-field: 12px;
+  --qist-radius-card: 16px;
+  --qist-radius-panel: 20px;
+  --qist-radius-hero: 24px;
+}
+
+@theme inline {
+  --color-qist-bg: var(--qist-bg);
+  --color-qist-surface: var(--qist-surface);
+  --color-qist-ink: var(--qist-ink);
+  --color-qist-muted: var(--qist-muted);
+  --color-qist-line: var(--qist-line);
+  --color-qist-primary: var(--qist-primary);
+  --color-qist-primary-soft: var(--qist-primary-soft);
+  --color-qist-primary-ring: var(--qist-primary-ring);
+  --color-qist-primary-disabled: var(--qist-primary-disabled);
+  --color-qist-primary-disabled-ink: var(--qist-primary-disabled-ink);
+  --color-qist-secondary: var(--qist-secondary);
+  --color-qist-link: var(--qist-link);
+  --color-qist-eyebrow: var(--qist-eyebrow);
+  --color-qist-brand-deep: var(--qist-brand-deep);
+  --color-qist-hero: var(--qist-hero);
+  --color-qist-hero-ink: var(--qist-hero-ink);
+  --color-qist-danger: var(--qist-danger);
+  --color-qist-danger-soft: var(--qist-danger-soft);
+  --color-qist-success: var(--qist-success);
+  --color-qist-success-soft: var(--qist-success-soft);
+  --color-qist-warning: var(--qist-warning);
+  --color-qist-warning-soft: var(--qist-warning-soft);
+  --color-qist-card-tag: var(--qist-card-tag);
+  --color-qist-card-from: var(--qist-card-from);
+  --color-qist-card-via: var(--qist-card-via);
+  --color-qist-card-to: var(--qist-card-to);
+  --color-qist-black: var(--qist-black);
+  --radius-qist-field: var(--qist-radius-field);
+  --radius-qist-card: var(--qist-radius-card);
+  --radius-qist-panel: var(--qist-radius-panel);
+  --radius-qist-hero: var(--qist-radius-hero);
+  --font-qist: var(--font-inter);
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
