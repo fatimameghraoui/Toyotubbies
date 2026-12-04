@@ -31,7 +31,7 @@ export default function SelfiePage() {
 
   return (
     <Screen>
-      <OnboardingHeader step={5} />
+      <OnboardingHeader step={4} />
       <ScreenBody className="gap-3.5 pt-2 pb-3">
         <ScreenTitle title={t.title} subtitle={t.subtitle} />
         <div className="flex w-full flex-col items-center justify-center gap-3.5">

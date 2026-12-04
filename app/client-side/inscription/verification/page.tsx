@@ -4,14 +4,14 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { OnboardingHeader } from "@/components/client-side/headers";
 import { useOnboarding } from "@/components/client-side/onboarding-store";
-import { QButtonLink } from "@/components/client-side/q-button";
-import { BottomActions, Screen, ScreenBody, ScreenTitle } from "@/components/client-side/screen";
+import { Screen, ScreenBody, ScreenTitle } from "@/components/client-side/screen";
 import { StatusResult } from "@/components/client-side/status-result";
 import { copy } from "@/lib/client-side/copy";
 import { BRACKET_INCOME_DA, checkEligibility } from "@/lib/client-side/eligibility";
 
 // Figma: A08 · Vérification en cours (21:6649)
-// Demo: the 30 % rule runs after a short simulated delay, then shows A09 (accepted) or A10 (refused, human review).
+// Demo: the 30 % rule runs after a short simulated delay, then shows A09 (accepted) or A10 (refused,
+// human review). No "continue" button: it skipped the decision, so the screen moves on by itself.
 const t = copy.pending;
 const SIMULATED_REVIEW_MS = 2500;
 
@@ -34,9 +34,6 @@ export default function PendingPage() {
         <ScreenTitle title={t.title} subtitle={t.subtitle} />
         <StatusResult tone="pending" badge={t.badge} body={t.body} />
       </ScreenBody>
-      <BottomActions>
-        <QButtonLink href="/client-side/carte">{t.submit}</QButtonLink>
-      </BottomActions>
     </Screen>
   );
 }

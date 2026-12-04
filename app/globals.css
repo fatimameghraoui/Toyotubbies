@@ -198,3 +198,72 @@
     @apply font-sans;
   }
 }
+/* Partner-store map pins (components/client-side/store-map.tsx). Leaflet renders them as raw HTML. */
+.qist-pin-wrap {
+  background: none;
+  border: 0;
+}
+.qist-pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: var(--qist-surface);
+  border: 2px solid var(--qist-primary);
+  color: var(--qist-primary);
+  font: 600 14px/1 var(--font-sans, system-ui), system-ui;
+  box-shadow: 0 4px 12px rgb(40 35 38 / 0.18);
+  transition: transform 0.15s;
+}
+.qist-pin--plan {
+  background: var(--qist-primary-soft);
+}
+.qist-pin--selected {
+  background: var(--qist-primary);
+  color: #fff;
+  font-size: 16px;
+  border-color: #fff;
+}
+.qist-pin-label {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 3px 8px;
+  border-radius: 9999px;
+  background: var(--qist-ink);
+  color: #fff;
+  font: 600 12px/17px var(--font-sans, system-ui), system-ui;
+}
+.qist-me {
+  position: relative;
+  width: 22px;
+  height: 22px;
+}
+.qist-me-dot {
+  position: absolute;
+  inset: 4px;
+  border-radius: 9999px;
+  background: var(--qist-link);
+  border: 3px solid #fff;
+  box-shadow: 0 2px 6px rgb(40 35 38 / 0.3);
+}
+.qist-me-pulse {
+  position: absolute;
+  inset: -8px;
+  border-radius: 9999px;
+  background: rgb(196 43 55 / 0.16);
+}
+.leaflet-container {
+  background: #f2ece9;
+  font-family: inherit;
+}
+/* Pastel, low-contrast streets so the red pins stand out (closer to the reference). */
+.qist-tiles {
+  filter: saturate(0.45) brightness(1.05) contrast(0.92);
+}
+.leaflet-container .leaflet-control-attribution {
+  border-radius: 0 0 0 8px;
+  font-size: 10px;
+}

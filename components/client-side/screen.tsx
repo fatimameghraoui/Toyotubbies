@@ -1,10 +1,18 @@
 import { cn } from "@/lib/utils";
 
-/** Mobile app shell: the Figma frame (390px) is the max width, fluid below. */
+/**
+ * Mobile app shell: the Figma frame (390px) is the max width, fluid below.
+ * Inside the app area the layout sets --qist-tabbar-h so the screen fills the space above the nav bar.
+ */
 export function Screen({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className="min-h-dvh bg-qist-bg">
-      <div className={cn("mx-auto flex min-h-dvh w-full max-w-[390px] flex-col bg-qist-bg", className)}>
+    <div className="min-h-[calc(100dvh-var(--qist-tabbar-h,0px))] bg-qist-bg">
+      <div
+        className={cn(
+          "mx-auto flex min-h-[calc(100dvh-var(--qist-tabbar-h,0px))] w-full max-w-[390px] flex-col bg-qist-bg",
+          className,
+        )}
+      >
         {children}
       </div>
     </div>
@@ -22,7 +30,10 @@ export function ScreenBody({
   return <main className={cn("flex w-full flex-1 flex-col px-5", className)}>{children}</main>;
 }
 
-/** White bottom area that stays visible at the bottom of the screen. */
+/**
+ * White bottom area that stays visible at the bottom of the screen (above the nav bar in the app area).
+ * Without a nav bar it keeps Figma's 20px bottom space (home indicator zone).
+ */
 export function BottomActions({
   children,
   className,
@@ -33,7 +44,7 @@ export function BottomActions({
   return (
     <div
       className={cn(
-        "sticky bottom-0 z-10 flex w-full flex-col gap-2 bg-qist-surface px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]",
+        "sticky bottom-[var(--qist-tabbar-h,0px)] z-10 flex w-full flex-col gap-2 bg-qist-surface px-5 pt-3 pb-[var(--qist-actions-pb,max(1.25rem,env(safe-area-inset-bottom)))]",
         className,
       )}
     >

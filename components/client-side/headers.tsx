@@ -6,9 +6,9 @@ import { copy } from "@/lib/client-side/copy";
 import { cn } from "@/lib/utils";
 import { QIcon } from "./icon";
 
-const TOTAL_STEPS = 7;
+const TOTAL_STEPS = 6;
 
-/** Onboarding header: back button, "Étape x sur 7", "Quitter", and the 7-segment progress bar. */
+/** Onboarding header: back button, "Étape x sur 6", "Quitter", and the progress bar (one segment per step). */
 export function OnboardingHeader({ step, label }: { step?: number; label?: string }) {
   const router = useRouter();
   return (

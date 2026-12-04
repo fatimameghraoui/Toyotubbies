@@ -68,8 +68,12 @@ export function OptionRow({
 
 export function RadioGlyph({ selected }: { selected: boolean }) {
   return (
-    <span aria-hidden className="text-[15px] leading-5 font-semibold text-qist-link">
-      {selected ? "●" : "○"}
+    // Figma "○ / ●" glyph: 11.5px circle, 1.5px stroke, centred in a 14×20 slot (drawn in CSS so it
+    // does not depend on the system fallback font).
+    <span aria-hidden className="flex h-5 w-3.5 shrink-0 items-center justify-center">
+      <span
+        className={cn("size-[11.5px] rounded-full border-[1.5px] border-qist-link", selected && "bg-qist-link")}
+      />
     </span>
   );
 }

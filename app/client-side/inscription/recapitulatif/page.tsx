@@ -72,7 +72,7 @@ export default function SummaryPage() {
 
   return (
     <Screen>
-      <OnboardingHeader step={7} />
+      <OnboardingHeader step={6} />
       <ScreenBody className="gap-3.5 pt-2 pb-3">
         <ScreenTitle title={t.title} subtitle={t.subtitle} />
         <dl className="flex w-full flex-col gap-[7px] rounded-qist-card border border-qist-line bg-qist-surface p-3">

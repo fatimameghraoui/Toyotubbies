@@ -29,7 +29,7 @@ export default function WilayaPage() {
 
   return (
     <Screen>
-      <OnboardingHeader step={3} />
+      <OnboardingHeader step={2} />
       <ScreenBody className="gap-2 pt-2 pb-3">
         <ScreenTitle title={t.title} subtitle={t.subtitle} />
         <input
@@ -59,7 +59,7 @@ export default function WilayaPage() {
                   aria-checked={isSelected}
                   onClick={() => setSelected(w)}
                   className={cn(
-                    "flex w-full items-start justify-between rounded-[9px] p-[13px] text-sm leading-[18px] font-medium",
+                    "flex h-11 w-full shrink-0 items-center justify-between rounded-[9px] p-[13px] text-sm leading-[18px] font-medium",
                     isSelected ? "bg-qist-primary-soft" : "bg-qist-surface hover:bg-qist-bg",
                   )}
                 >

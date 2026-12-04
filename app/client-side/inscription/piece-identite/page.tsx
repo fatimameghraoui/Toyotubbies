@@ -64,7 +64,7 @@ export default function IdDocumentPage() {
 
   return (
     <Screen>
-      <OnboardingHeader step={4} />
+      <OnboardingHeader step={3} />
       <form onSubmit={onSubmit} className="flex flex-1 flex-col">
         <ScreenBody className="gap-3.5 pt-2 pb-3">
           <ScreenTitle title={t.title} subtitle={t.subtitle} />

@@ -1,3 +1,4 @@
+import { DemoEntryLink } from "@/components/client-side/demo-entry-link";
 import { QIcon } from "@/components/client-side/icon";
 import { QButtonLink, TextLink } from "@/components/client-side/q-button";
 import { BottomActions, Screen } from "@/components/client-side/screen";
@@ -15,7 +16,7 @@ const BULLETS = [
 export default function WelcomePage() {
   return (
     <Screen className="justify-between">
-      <main className="flex w-full flex-col gap-4 px-5 pt-4 pb-3">
+      <main className="flex w-full flex-col gap-4 px-5 pt-[18.5px] pb-3">
         <section className="flex min-h-[332px] w-full flex-col gap-4 overflow-hidden rounded-qist-hero bg-qist-hero p-5">
           <div className="flex w-full items-center gap-2">
             <p className="flex-1 text-[26px] leading-[35px] font-semibold text-qist-hero-ink">{t.wordmark}</p>
@@ -53,14 +54,12 @@ export default function WelcomePage() {
         </section>
       </main>
 
-      <BottomActions className="items-center pb-6">
-        <QButtonLink href="/client-side/carte" variant="secondary" size="lg">
-          {t.demo}
-        </QButtonLink>
+      <BottomActions className="items-center">
+        <DemoEntryLink>{t.demo}</DemoEntryLink>
         <QButtonLink href="/client-side/inscription/telephone" size="lg">
           {t.createAccount}
         </QButtonLink>
-        <TextLink href="/client-side/inscription/telephone" className="text-sm leading-[19px]">
+        <TextLink href="/client-side/inscription/telephone?mode=connexion" className="text-sm leading-[19px]">
           {t.haveAccount}
         </TextLink>
       </BottomActions>

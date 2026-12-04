@@ -58,7 +58,7 @@ export default function IdentityPage() {
 
   return (
     <Screen>
-      <OnboardingHeader step={3} />
+      <OnboardingHeader step={2} />
       <form onSubmit={onSubmit} className="flex flex-1 flex-col">
         <ScreenBody className="gap-2 pt-2 pb-3">
           <ScreenTitle title={t.title} subtitle={t.subtitle} />
@@ -109,7 +109,7 @@ export default function IdentityPage() {
               <span className={cn("text-sm leading-[18px]", data.wilaya ? "text-qist-ink" : "text-qist-muted")}>
                 {data.wilaya ?? t.wilayaPlaceholder}
               </span>
-              <span aria-hidden className="text-[15px] leading-5 font-medium text-qist-link">
+              <span aria-hidden className="relative -top-[2.5px] text-[15px] leading-5 font-medium text-qist-link">
                 ⌄
               </span>
             </Link>
@@ -139,7 +139,7 @@ export default function IdentityPage() {
               </select>
               <span
                 aria-hidden
-                className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-[15px] leading-5 font-medium text-qist-link"
+                className="pointer-events-none absolute end-3 top-[calc(50%-2.5px)] -translate-y-1/2 text-[15px] leading-5 font-medium text-qist-link"
               >
                 ⌄
               </span>

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { Chip, OptionRow } from "@/components/client-side/form";
+import { cn } from "@/lib/utils";
 import { OnboardingHeader } from "@/components/client-side/headers";
 import { useOnboarding, type JobSituation } from "@/components/client-side/onboarding-store";
 import { QButton } from "@/components/client-side/q-button";
@@ -21,21 +22,26 @@ export default function IncomePage() {
 
   return (
     <Screen>
-      <OnboardingHeader step={6} />
+      <OnboardingHeader step={5} />
       <ScreenBody className="gap-2 pt-2 pb-3">
         <ScreenTitle title={t.title} subtitle={t.subtitle} />
 
         <p id="situation-label" className="text-[13px] leading-[17px] font-semibold text-qist-ink">
           {t.situationLabel}
         </p>
-        <div role="group" aria-labelledby="situation-label" className="flex w-full flex-wrap gap-1.5">
-          {SITUATIONS.map((s) => (
-            <Chip
-              key={s}
-              label={t.situations[s]}
-              selected={data.situation === s}
-              onClick={() => update({ situation: s })}
-            />
+        {/* Figma lays the chips out as two fixed rows (3 + 2), 6px apart and 8px between rows. */}
+        <div role="group" aria-labelledby="situation-label" className="flex w-full flex-col gap-2">
+          {[SITUATIONS.slice(0, 3), SITUATIONS.slice(3)].map((row) => (
+            <div key={row[0]} className="flex flex-wrap gap-1.5">
+              {row.map((s) => (
+                <Chip
+                  key={s}
+                  label={t.situations[s]}
+                  selected={data.situation === s}
+                  onClick={() => update({ situation: s })}
+                />
+              ))}
+            </div>
           ))}
         </div>
 
@@ -61,8 +67,14 @@ export default function IncomePage() {
               onChange={(e) => update({ incomeProof: e.target.checked })}
               className="sr-only"
             />
-            <span aria-hidden>{data.incomeProof ? "■" : "□"}</span>
-            {"  "}
+            {/* Figma "□": 10px square, 1.5px muted stroke, 8px before the label. */}
+            <span
+              aria-hidden
+              className={cn(
+                "ms-px me-2 inline-block size-2.5 border-[1.5px] border-qist-muted align-[0.5px]",
+                data.incomeProof && "bg-qist-muted",
+              )}
+            />
             {t.proof}
           </span>
           <span className="text-xs leading-4 text-qist-muted">{t.proofDemo}</span>

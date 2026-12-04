@@ -1,7 +1,14 @@
 // SYNTHETIC DEMO DATA — not a real person, card, plan or merchant.
-// Values mirror the Figma "client side" frames.
+// One consistent story so every screen agrees: today is 4 Dec 2026, Amina has two plans and one
+// installment that is 4 days late. Every amount shown in the app is derived from this file
+// (see lib/client-side/ledger.ts) plus what the user does during the demo (demo-store).
 
-export const DEMO_OTP = "123456";
+
+/** Fixed "today" for the demo, so dates and the "J+4" delay never drift. */
+/** Today's date in Algeria (Africa/Algiers), as "YYYY-MM-DD". Used for due dates and lateness. */
+export function todayIso(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Algiers" }).format(now);
+}
 
 export const demoClient = {
   firstName: "Amina",
@@ -10,80 +17,55 @@ export const demoClient = {
   wilaya: "Alger",
   incomeDa: 40_000,
   ongoingMonthlyDa: 4_000,
+  /** Single demo client (no custom auth). */
+  id: "demo-amina",
+  /** Level 1 ("Départ") purchase cap, spec V0.3. */
   levelCapDa: 20_000,
-  levelUsedDa: 8_000,
 } as const;
 
-export const demoCard = {
+// SYNTHETIC virtual card. The number uses the ISO 7812 "9" prefix (no card network) and fails the Luhn
+// check, so it can never be a real card. In production these details come from the card issuer's API at
+// display time and are never stored by Qist (PCI DSS).
+export const demoCardIdentity = {
+  number: "9821 4410 7730 4821",
   last4: "4821",
   holder: "AMINA BENALI",
   expiry: "12 / 29",
-  balanceDa: 12_400,
-  availableDa: 41_800,
-  dueThisMonthDa: 4_950,
-  installmentsPaid: 2,
-  installmentsTotal: 5,
-  nextDueDate: "4 janv.",
-  nextDueDa: 1_650,
-  onTimeRate: "94 %",
-  activePlans: 3,
-  remainingDa: 18_200,
+  cvv: "731",
 } as const;
 
-export type ScheduleItem = {
+export type Installment = {
   id: string;
-  date: string;
-  label: string;
+  /** ISO date (yyyy-mm-dd). */
+  dueDate: string;
   amountDa: number;
-  status: "paid" | "upcoming";
+  /** 0 = down payment (acompte), then 1..n. */
+  index: number;
+  paidOn: string | null;
 };
 
-export const demoPlan = {
-  id: "QI-4821",
-  months: 3,
-  totalDa: 8_000,
-  schedule: [
-    { id: "s0", date: "4 décembre 2026", label: "Acompte confirmé", amountDa: 2_000, status: "paid" },
-    { id: "s1", date: "4 janvier 2027", label: "Mensualité 1 sur 3", amountDa: 2_000, status: "upcoming" },
-    { id: "s2", date: "4 février 2027", label: "Mensualité 2 sur 3", amountDa: 2_000, status: "upcoming" },
-    { id: "s3", date: "4 mars 2027", label: "Mensualité 3 sur 3", amountDa: 2_000, status: "upcoming" },
-  ] satisfies ScheduleItem[],
+export type Plan = {
+  id: string;
+  storeId: string;
+  merchant: string;
+  product: string;
+  totalDa: number;
+  months: number;
+  installments: Installment[];
 };
-
-export const demoLate = {
-  dueLabel: "Échéance du 4 janvier · J+4",
-  amountDa: 2_000,
-  product: "Veste en denim · Plan QI-4821",
-} as const;
 
 export type TransactionType = "purchase" | "installment" | "topup" | "refund";
-
 export type Transaction = {
   id: string;
+  date: string;
   title: string;
-  subtitle: string;
-  amountLabel: string;
+  detail: string;
+  amountDa: number;
   type: TransactionType;
-};
-
-export const demoStats = {
-  remainingDa: 18_200,
-  totalDa: 36_400,
-  repaidDa: 18_200,
-  onTimeRate: "94 %",
-  lateCount: "1",
-  averageDelay: "2 jours",
-  month: "Décembre 2026",
-  transactions: [
-    { id: "t1", title: "Électro Center", subtitle: "4 déc. · Achat", amountLabel: "−6 600 DA", type: "purchase" },
-    { id: "t2", title: "Échéance · Studio", subtitle: "4 déc. · Payée", amountLabel: "−1 650 DA", type: "installment" },
-    { id: "t3", title: "Recharge Chargily", subtitle: "3 déc. · Créditée", amountLabel: "+4 950 DA", type: "topup" },
-  ] satisfies Transaction[],
 };
 
 export type NotificationKind = "payment" | "plan" | "offer";
 export type NotificationIcon = "clock" | "bag" | "check" | "card";
-
 export type ClientNotification = {
   id: string;
   group: "today" | "week";
@@ -92,12 +74,70 @@ export type ClientNotification = {
   title: string;
   body: string;
   time: string;
-  unread: boolean;
+  /** Where tapping the notification leads. */
+  href: string;
 };
 
-export const demoNotifications: ClientNotification[] = [
-  { id: "n1", group: "today", kind: "payment", icon: "clock", title: "Votre échéance approche", body: "1 650 DA seront prélevés le 4 janvier.", time: "Il y a 2 h", unread: true },
-  { id: "n2", group: "today", kind: "plan", icon: "bag", title: "Commande en préparation", body: "Électro Center prépare votre commande TQ-10482.", time: "Il y a 5 h", unread: true },
-  { id: "n3", group: "week", kind: "payment", icon: "check", title: "Paiement confirmé", body: "Votre échéance de 1 650 DA a été réglée.", time: "Vendredi", unread: false },
-  { id: "n4", group: "week", kind: "payment", icon: "card", title: "Recharge confirmée", body: "4 950 DA ont été ajoutés à votre carte.", time: "Jeudi", unread: false },
+/** 25 % down payment, then equal monthly installments on the same day of the month. */
+export function buildPlan(p: {
+  id: string;
+  storeId: string;
+  merchant: string;
+  product: string;
+  totalDa: number;
+  months: number;
+  startDate: string;
+}): Plan {
+  const down = Math.round(p.totalDa * 0.25);
+  const monthly = Math.round((p.totalDa - down) / p.months);
+  const [y, m, d] = p.startDate.split("-").map(Number);
+  const installments: Installment[] = Array.from({ length: p.months + 1 }, (_, i) => {
+    const date = new Date(Date.UTC(y, m - 1 + i, d));
+    return {
+      id: `${p.id}-${i}`,
+      dueDate: date.toISOString().slice(0, 10),
+      amountDa: i === 0 ? down : monthly,
+      index: i,
+      paidOn: null,
+    };
+  });
+  return { id: p.id, storeId: p.storeId, merchant: p.merchant, product: p.product, totalDa: p.totalDa, months: p.months, installments };
+}
+
+function withPaid(plan: Plan, paid: Record<number, string>): Plan {
+  return {
+    ...plan,
+    installments: plan.installments.map((i) => ({ ...i, paidOn: paid[i.index] ?? null })),
+  };
+}
+
+/** Plans Amina already has when the demo starts. */
+export const seedPlans: Plan[] = [
+  withPaid(
+    buildPlan({ id: "QI-3907", storeId: "st-electro-center", merchant: "Électro Center", product: "Réfrigérateur", totalDa: 6_600, months: 3, startDate: "2026-11-04" }),
+    { 0: "2026-11-04", 1: "2026-12-04" },
+  ),
+  // Installment 1 (30 Nov 2026) is unpaid, so it is late from 1 Dec 2026 on.
+  withPaid(
+    buildPlan({ id: "QI-3615", storeId: "st-studio-meuble", merchant: "Studio Meuble", product: "Canapé", totalDa: 8_000, months: 3, startDate: "2026-10-30" }),
+    { 0: "2026-10-30" },
+  ),
+];
+
+/** The offer behind the QR code shown at the Boutique Nour checkout. */
+
+export const seedBalanceDa = 850;
+
+export const seedTransactions: Transaction[] = [
+  { id: "t4", date: "2026-12-04", title: "Électro Center", detail: "Échéance 1 sur 3", amountDa: -1_650, type: "installment" },
+  { id: "t3", date: "2026-12-01", title: "Recharge Chargily", detail: "Créditée", amountDa: 2_000, type: "topup" },
+  { id: "t2", date: "2026-11-04", title: "Électro Center", detail: "Acompte · Réfrigérateur", amountDa: -1_650, type: "purchase" },
+  { id: "t1", date: "2026-10-30", title: "Studio Meuble", detail: "Acompte · Canapé", amountDa: -2_000, type: "purchase" },
+];
+
+export const seedNotifications: ClientNotification[] = [
+  { id: "n1", group: "today", kind: "payment", icon: "clock", title: "Échéance en retard", body: "2 000 DA dus depuis le 30 novembre · Studio Meuble.", time: "Il y a 2 h", href: "/client-side/payer?echeance=QI-3615-1" },
+  { id: "n2", group: "today", kind: "plan", icon: "bag", title: "Votre prochaine échéance", body: "1 650 DA le 4 janvier · Électro Center.", time: "Il y a 5 h", href: "/client-side/plans" },
+  { id: "n3", group: "week", kind: "payment", icon: "check", title: "Paiement confirmé", body: "Votre échéance de 1 650 DA a été réglée.", time: "Aujourd’hui", href: "/client-side/statistiques" },
+  { id: "n4", group: "week", kind: "payment", icon: "card", title: "Recharge confirmée", body: "2 000 DA ont été ajoutés à votre carte.", time: "Mardi", href: "/client-side/statistiques" },
 ];

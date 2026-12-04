@@ -25,7 +25,7 @@ export default function EligiblePage() {
         <StatusResult tone="approved" amount={formatDa(cap)} badge={t.badge} body={t.body} />
       </ScreenBody>
       <BottomActions>
-        <QButtonLink href="/client-side/plan-actif">{t.submit}</QButtonLink>
+        <QButtonLink href="/client-side/carte">{t.submit}</QButtonLink>
       </BottomActions>
     </Screen>
   );

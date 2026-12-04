@@ -6,6 +6,7 @@ import { useOnboarding } from "@/components/client-side/onboarding-store";
 import { QButton } from "@/components/client-side/q-button";
 import { BottomActions, Screen, ScreenBody, ScreenTitle } from "@/components/client-side/screen";
 import { copy } from "@/lib/client-side/copy";
+import { useLoginMode } from "@/lib/client-side/login-mode";
 
 // Figma: A01 · Numéro de téléphone (21:6248)
 const t = copy.phone;
@@ -24,16 +25,18 @@ function formatMobile(digits: string): string {
 export default function PhonePage() {
   const router = useRouter();
   const { data, update } = useOnboarding();
+  const login = useLoginMode();
   const valid = isValidMobile(data.phoneDigits);
 
   function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (valid) router.push("/client-side/inscription/code");
+    // No SMS verification step: the number goes straight to the next screen.
+    if (valid) router.push(login ? "/client-side/carte" : "/client-side/inscription/identite");
   }
 
   return (
     <Screen>
-      <OnboardingHeader step={1} />
+      <OnboardingHeader step={login ? undefined : 1} label={login ? copy.common.login : undefined} />
       <form onSubmit={onSubmit} className="flex flex-1 flex-col">
         <ScreenBody className="gap-3.5 pt-2 pb-3">
           <ScreenTitle title={t.title} subtitle={t.subtitle} />
