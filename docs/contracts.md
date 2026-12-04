@@ -18,7 +18,7 @@ current date in Africa/Algiers (`todayIso()`). Data lives only in Neon; the brow
 | `payments` | `id` pk, `client_id` fk, `kind` installment/topup, `installment_id` fk null, `amount_da`, `method` EDAHABIA/CIB, `provider` chargily, `livemode`, `checkout_id` unique, `checkout_url`, `status` pending/paid/failed/canceled, `created_at`, `paid_at` | settled once (atomic SQL) |
 | `products` | `id` pk, `store_id` fk, `name`, `category`, `price_da` int, `stock` int, `active` bool, `created_at`, `updated_at` | cashier catalogue (seeded for Boutique Nour) |
 | `sales` | `id` pk (`QV-XXXXXX`, the QR reference), `store_id` fk, `product_id` fk null, `product_name`, `price_da`, `status` pending/opened/accepted/canceled/expired, `client_id` null, `plan_id` null (`QI-XXXXXX`), `months` null, `created_at`, `expires_at` (+30 min), `opened_at`, `accepted_at` | one product per sale; name/price copied so history never changes |
-| `support_requests` | `id` serial, `client_id` fk, `kind` review/contest/deletion, `status` (`ouverte`), `created_at` | unique (client, kind); a human handles them |
+| `support_requests` (status `ouverte`/`traitée`, set from `/admin`) | `id` serial, `client_id` fk, `kind` review/contest/deletion, `status` (`ouverte`), `created_at` | unique (client, kind); a human handles them |
 
 Amounts are integer DA. Business rules live in `lib/client-side/ledger.ts` and are enforced **server-side**:
 - no new plan while an installment is late, the card is frozen, or the financed amount exceeds the remaining cap (level 1 = 20 000 DA);
@@ -37,6 +37,9 @@ Amounts are integer DA. Business rules live in `lib/client-side/ledger.ts` and a
 | POST | `/api/webhooks/chargily` | Chargily event, header `signature` = hex HMAC-SHA256(raw body, secret key) | `{ received: true }` | 403 `invalid_signature` |
 | GET | `/api/client/offers/:code` | — (client scanned the QR; marks the sale `opened`) | `OfferView` | 404 `not_found` |
 | POST | `/api/client/offers/:code/accept` | `{ months: 3\|4\|5, consent: true }` | `{ planId, downPaymentInstallmentId }` (plan created, stock −1, down payment due now → `/payer`) | 400 `consent_required` / `invalid_months`, 409 `late_installment` / `card_frozen` / `cap_exceeded` / `already_accepted` / `sale_canceled` / `sale_expired` / `out_of_stock` |
+| GET | `/api/admin/overview` | — | `AdminOverview` (KPIs, 14-day series, funnel, repayment, stores, late installments, requests, last payments — `lib/admin/types.ts`) | 503 |
+| POST | `/api/admin/reminders` | `{ installmentId }` | `{ sent: true }` (in-app notification `rem-<installment>-<date>`) | 404, 409 `already_paid` / `not_late` / `already_reminded` |
+| PATCH | `/api/admin/requests/:id` | `{ status: "ouverte" \| "traitée" }` | `{ id, status }` | 400 `invalid_status`, 404 |
 | GET | `/api/caisse/products` | — | `{ store: StoreInfo, products: Product[] }` | 503 |
 | POST | `/api/caisse/products` | `{ name, category, priceDa, stock }` | `Product` | 400 `invalid_name` / `invalid_category` / `invalid_price` (1 000 DA … store max basket) / `invalid_stock` |
 | PATCH | `/api/caisse/products/:id` | any of `{ name, category, priceDa, stock, active }` | `Product` | 400, 404 |
@@ -70,6 +73,15 @@ type OfferView = { id; storeName; storeCommune; productName; priceDa; downPaymen
 type SaleStatus = "pending" | "opened" | "accepted" | "paid" | "canceled" | "expired";
 type StoreCategory = "electromenager" | "mode" | "meubles" | "telephonie" | "informatique" | "optique";
 ```
+
+## CEO console definitions (`/admin`, `lib/server/admin-repo.ts`)
+- **Validated sale** = plan whose down payment (installment 0) is paid. **Volume** = sum of their prices.
+- **Outstanding** = unpaid monthly installments of validated plans. **Late** = those past their due date.
+  **Encours en retard** = late / outstanding (portfolio at risk).
+- **Collected** = every paid installment (down payments included).
+- **Estimated revenue** = volume × merchant commission typed in the console (an assumption, not a negotiated rate).
+- Funnel: QR created → opened (`opened_at`) → accepted (`accepted_at`) → down payment paid.
+- Client notifications are now read from the `notifications` table (new `created_at`), so reminders sent from `/admin` appear in the app.
 
 ## Sale flow (cashier → client)
 1. Cashier (`/caisse`) picks a product in the catalogue → M01 (`/caisse/vente?produit=…`, name/price adjustable) →

@@ -248,6 +248,7 @@ export const copy = {
     continue: "Continuer",
     backToPlans: "Voir mes plans",
   },
+  install: "Installer l’app",
   scanner: {
     title: "Scanner",
     heading: "Scannez le QR à la caisse",
@@ -425,6 +426,7 @@ export const copy = {
   },
   caisse: {
     space: "ESPACE CAISSE",
+    install: "Installer",
     eyebrow: (store: string) => `ESPACE COMMERÇANT · ${store}`,
     nav: { products: "Produits", sales: "Ventes", newSale: "Vente libre" },
     products: {

@@ -6,7 +6,7 @@ import type { Db } from "@/lib/db";
 import { schema } from "@/lib/db";
 import { findInstallment } from "@/lib/client-side/ledger";
 import type { ClientState, SupportRequest } from "@/lib/client-side/state";
-import { todayIso, demoClient, type Plan, type TransactionType } from "@/lib/mock/client-side";
+import { todayIso, demoClient, type ClientNotification, type Plan, type TransactionType } from "@/lib/mock/client-side";
 import { seedClientRows, seedStoreRows } from "./seed";
 
 const { clients, partnerStores, plans, installments, transactions, notifications, supportRequests } = schema;
@@ -54,7 +54,7 @@ export async function resetDemo(db: Db): Promise<ClientState> {
 export async function loadState(db: Db): Promise<ClientState> {
   await ensureSeeded(db);
   const [client] = await db.select().from(clients).where(eq(clients.id, CLIENT_ID));
-  const [planRows, instRows, txRows, readRows, reqRows] = await db.batch([
+  const [planRows, instRows, txRows, notifRows, reqRows] = await db.batch([
     db
       .select({ plan: plans, merchant: partnerStores.name })
       .from(plans)
@@ -73,9 +73,10 @@ export async function loadState(db: Db): Promise<ClientState> {
       .where(eq(transactions.clientId, CLIENT_ID))
       .orderBy(desc(transactions.date), desc(transactions.createdAt)),
     db
-      .select({ id: notifications.id })
+      .select()
       .from(notifications)
-      .where(and(eq(notifications.clientId, CLIENT_ID), eq(notifications.read, true))),
+      .where(eq(notifications.clientId, CLIENT_ID))
+      .orderBy(desc(notifications.createdAt), asc(notifications.id)),
     db.select({ kind: supportRequests.kind }).from(supportRequests).where(eq(supportRequests.clientId, CLIENT_ID)),
   ]);
 
@@ -103,7 +104,17 @@ export async function loadState(db: Db): Promise<ClientState> {
       amountDa: t.amountDa,
       type: t.type as TransactionType,
     })),
-    readNotificationIds: readRows.map((r) => r.id),
+    notifications: notifRows.map((n) => ({
+      id: n.id,
+      group: n.group as ClientNotification["group"],
+      kind: n.kind as ClientNotification["kind"],
+      icon: n.icon as ClientNotification["icon"],
+      title: n.title,
+      body: n.body,
+      time: n.timeLabel,
+      href: n.href,
+    })),
+    readNotificationIds: notifRows.filter((n) => n.read).map((n) => n.id),
     requests: reqRows.map((r) => r.kind as SupportRequest),
   };
 }

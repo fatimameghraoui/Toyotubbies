@@ -1,0 +1,25 @@
+{
+  "id": "/client-side/",
+  "name": "Qist · Payez en plusieurs fois",
+  "short_name": "Qist",
+  "description": "Achetez en magasin aujourd’hui, payez à votre rythme. 0 DA de frais pour le client.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "/client-side/carte",
+  "scope": "/client-side/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fffbfa",
+  "theme_color": "#fffbfa",
+  "categories": ["finance", "shopping"],
+  "icons": [
+    { "src": "/pwa/client/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/pwa/client/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/pwa/client/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Scanner un QR en caisse", "short_name": "Scanner", "url": "/client-side/scanner", "icons": [{ "src": "/pwa/client/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Mes plans", "short_name": "Plans", "url": "/client-side/plans", "icons": [{ "src": "/pwa/client/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Magasins partenaires", "short_name": "Magasins", "url": "/client-side/map", "icons": [{ "src": "/pwa/client/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

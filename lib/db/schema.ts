@@ -79,6 +79,8 @@ export const notifications = pgTable("notifications", {
   timeLabel: text("time_label").notNull(),
   href: text("href").notNull(),
   read: boolean("read").notNull().default(false),
+  /** Newest first in the app; seeded rows share one timestamp and fall back to id order. */
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const supportRequests = pgTable(

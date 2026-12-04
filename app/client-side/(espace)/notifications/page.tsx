@@ -10,7 +10,6 @@ import { Card, Divider, Screen, ScreenBody } from "@/components/client-side/scre
 import { copy } from "@/lib/client-side/copy";
 import { cn } from "@/lib/utils";
 import {
-  seedNotifications,
   type ClientNotification,
   type NotificationIcon,
   type NotificationKind,
@@ -75,9 +74,9 @@ function NotificationGroup({
 }
 
 export default function NotificationsPage() {
-  const { readNotificationIds, markRead } = useDemo();
+  const { notifications, readNotificationIds, markRead } = useDemo();
   const [filter, setFilter] = useState<Filter>("all");
-  const items: Item[] = seedNotifications.map((n) => ({ ...n, unread: !readNotificationIds.includes(n.id) }));
+  const items: Item[] = notifications.map((n) => ({ ...n, unread: !readNotificationIds.includes(n.id) }));
   const visible = items.filter((n) => filter === "all" || n.kind === filter);
 
   return (

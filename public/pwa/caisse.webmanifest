@@ -1,0 +1,24 @@
+{
+  "id": "/caisse/",
+  "name": "Qist Caisse · Espace commerçant",
+  "short_name": "Qist Caisse",
+  "description": "Créez un paiement Qist en caisse : choisissez le produit, présentez le QR, le client paie en plusieurs fois.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "/caisse",
+  "scope": "/caisse",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#fffbfa",
+  "theme_color": "#fffbfa",
+  "categories": ["business", "finance"],
+  "icons": [
+    { "src": "/pwa/caisse/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/pwa/caisse/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/pwa/caisse/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Nouvelle vente", "short_name": "Vente", "url": "/caisse/vente", "icons": [{ "src": "/pwa/caisse/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Historique des ventes", "short_name": "Ventes", "url": "/caisse/ventes", "icons": [{ "src": "/pwa/caisse/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

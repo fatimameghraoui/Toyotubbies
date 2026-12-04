@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fffbfa">
+  <title>Qist · Hors ligne</title>
+  <style>
+    :root { color-scheme: light; }
+    body { margin: 0; min-height: 100dvh; display: flex; align-items: center; justify-content: center;
+      background: #fffbfa; color: #282326; font: 15px/1.45 "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+    main { max-width: 340px; padding: 24px 16px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    img { width: 72px; height: 72px; border-radius: 18px; }
+    h1 { margin: 8px 0 0; font-size: 22px; line-height: 1.3; }
+    p { margin: 0; color: #645a5b; }
+    button { margin-top: 8px; width: 100%; height: 48px; border: 0; border-radius: 12px; background: #c42b37; color: #fff;
+      font: 600 15px/1 inherit; font-family: inherit; cursor: pointer; }
+    button:focus-visible { outline: 3px solid #f2b1ab; outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <main>
+    <img src="/pwa/client/icon-192.png" alt="">
+    <h1>Vous êtes hors ligne</h1>
+    <p>Qist a besoin d’Internet pour afficher vos plans et confirmer les paiements en temps réel. Aucun paiement n’est effectué hors ligne.</p>
+    <button type="button" onclick="location.reload()">Réessayer</button>
+  </main>
+</body>
+</html>

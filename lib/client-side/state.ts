@@ -1,5 +1,5 @@
 // Shape shared by the API (app/api/client/*) and the client store. See docs/contracts.md.
-import type { Plan, Transaction } from "@/lib/mock/client-side";
+import type { ClientNotification, Plan, Transaction } from "@/lib/mock/client-side";
 
 export type PaymentMethod = "balance" | "EDAHABIA" | "CIB";
 export type SupportRequest = "review" | "contest" | "deletion";
@@ -12,6 +12,8 @@ export type ClientState = {
   frozen: boolean;
   plans: Plan[];
   transactions: Transaction[];
+  /** From the database (seeded story + reminders sent by the Qist team from /admin). */
+  notifications: ClientNotification[];
   readNotificationIds: string[];
   requests: SupportRequest[];
 };

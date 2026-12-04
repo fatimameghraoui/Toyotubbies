@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Package, PlusCircle, ReceiptText } from "lucide-react";
+import { InstallAppButton } from "@/components/pwa/pwa";
 import { copy } from "@/lib/client-side/copy";
 import { cn } from "@/lib/utils";
 
@@ -17,6 +18,7 @@ export function CaisseHeader({ action }: { action?: React.ReactNode }) {
       </Link>
       <div className="flex items-center gap-2">
         {action}
+        <InstallAppButton label={t.install} />
         <span className="rounded-full bg-qist-primary-soft px-2.5 py-1 text-[11px] leading-4 font-semibold text-qist-link">
           {t.space}
         </span>

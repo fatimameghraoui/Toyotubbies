@@ -21,6 +21,7 @@ const EMPTY: DemoState = {
   balanceDa: 0,
   frozen: false,
   transactions: [],
+  notifications: [],
   readNotificationIds: [],
   requests: [],
   status: "loading",

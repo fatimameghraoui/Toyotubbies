@@ -22,7 +22,6 @@ import {
   remainingDa,
 } from "@/lib/client-side/ledger";
 import { cn } from "@/lib/utils";
-import { seedNotifications } from "@/lib/mock/client-side";
 
 // Figma: 06 · Ma carte (21:6086) — home of the client area. Built as designed (virtual card), see
 // report note vs spec V0.3. Every amount is derived from the demo plans (lib/client-side/ledger).
@@ -35,7 +34,7 @@ const iconButton =
   "relative flex size-9 items-center justify-center rounded-qist-field bg-qist-surface focus-visible:ring-3 focus-visible:ring-qist-primary-ring";
 
 export default function CardPage() {
-  const { plans, balanceDa, frozen, toggleFrozen, readNotificationIds } = useDemo();
+  const { plans, balanceDa, frozen, toggleFrozen, notifications, readNotificationIds } = useDemo();
   const [hidden, setHidden] = useState(false);
   const amount = (value: number) => (hidden ? HIDDEN : formatDa(value));
 
@@ -44,7 +43,7 @@ export default function CardPage() {
   const next = nextDue(plans);
   const counts = installmentCounts(plans);
   const habits = paymentHabits(plans);
-  const unread = seedNotifications.filter((n) => !readNotificationIds.includes(n.id)).length;
+  const unread = notifications.filter((n) => !readNotificationIds.includes(n.id)).length;
 
   return (
     <Screen>

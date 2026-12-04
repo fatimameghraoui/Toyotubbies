@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useDemo, type SupportRequest } from "@/components/client-side/demo-store";
 import { PageHeader } from "@/components/client-side/headers";
+import { InstallAppButton } from "@/components/pwa/pwa";
 import { QIcon } from "@/components/client-side/icon";
 import { Card, Divider, Screen, ScreenBody } from "@/components/client-side/screen";
 import { copy } from "@/lib/client-side/copy";
@@ -54,7 +55,7 @@ export default function ProfilePage() {
 
   return (
     <Screen>
-      <PageHeader title={t.title} />
+      <PageHeader title={t.title} action={<InstallAppButton label={copy.install} />} />
       <ScreenBody className="gap-3.5 pt-3 pb-4">
         <Card>
           <div className="flex w-full items-center justify-between">
