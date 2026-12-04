@@ -2,6 +2,9 @@
 
 > Read this file fully at the start of every session. It is the source of truth.
 
+
+
+
 ## Event (from the official Problematic PDF)
 - **Kodikos 3.0** (Ingeniums Club) — business-oriented hackathon. Goal: think like a founder, not just code.
 - **Sprint:** Thu 3 Dec 2026, 20:00 → **Sat 5 Dec 2026, 08:00 (hard deadline, `main` frozen)**. Pitches Sat 5 Dec: **5 min + Q&A**.
@@ -30,6 +33,11 @@ Tie-breakers: Problem & Customer Evidence, then Working Prototype.
 Judges score what is SHOWN and may phone 2–3 prospects. **Never fake evidence** (fake quotes/prospects = evidence 0 + −15 pts; exaggerating = −5; fraud = DQ).
 
 ## Hard rules from the organizers
+tell why if we add an ai fonctinality 
+
+we should always see the idea from the algerian view make moeny from it most importent thing
+and 
+we real information not a fake anything and chcck the legale visiblility in algeria law
 - **AI must be necessary.** Show accuracy on a small labeled test set (20–30 samples, synthetic/anonymized and marked as such) vs a spreadsheet/simple-rules baseline. If a rule does the job, the AI score drops.
 - **Not rewarded:** generic LLM chatbot wrappers, two-sided marketplaces, dashboards without an action, unverifiable traction, features nobody asked for. Avoid B2G; prefer B2B product (SaaS or SaaS+service hybrid).
 - **No custom authentication** (use prebuilt/none). Core workflow must be built during the sprint. Declare open-source libs/boilerplate.
