@@ -34,6 +34,35 @@ export const demoCardIdentity = {
   cvv: "731",
 } as const;
 
+export type CardIdentity = { number: string; last4: string; holder: string; expiry: string; cvv: string };
+
+/** SYNTHETIC card for any client: same rules as the demo card (prefix 9, fails Luhn), digits derived
+ * from the client id so each account shows its own stable number. */
+export function cardIdentityFor(client: { id: string; firstName: string; lastName: string; isDemo: boolean }): CardIdentity {
+  if (client.isDemo) return demoCardIdentity;
+  let h = 2166136261;
+  const digits: number[] = [9, 8];
+  for (let i = 0; digits.length < 16; i++) {
+    h = Math.imul(h ^ client.id.charCodeAt(i % client.id.length), 16777619) >>> 0;
+    digits.push(h % 10);
+  }
+  // Force a failing Luhn checksum so the number can never be a valid card.
+  const luhn = (d: number[]) =>
+    d.reduceRight((sum, n, i) => {
+      const k = (d.length - 1 - i) % 2 === 1 ? n * 2 : n;
+      return sum + (k > 9 ? k - 9 : k);
+    }, 0) % 10;
+  if (luhn(digits) === 0) digits[15] = (digits[15] + 1) % 10;
+  const number = digits.join("").replace(/(d{4})(?=d)/g, "$1 ");
+  return {
+    number,
+    last4: digits.slice(12).join(""),
+    holder: `${client.firstName} ${client.lastName}`.trim().toUpperCase(),
+    expiry: "12 / 29",
+    cvv: String(100 + (h % 900)),
+  };
+}
+
 export type Installment = {
   id: string;
   /** ISO date (yyyy-mm-dd). */

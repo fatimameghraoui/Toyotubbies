@@ -6,7 +6,8 @@ import type { Db } from "@/lib/db";
 import { schema } from "@/lib/db";
 import { findInstallment } from "@/lib/client-side/ledger";
 import { TOP_UP_MAX_DA, TOP_UP_MIN_DA } from "@/lib/client-side/state";
-import { demoClient, todayIso } from "@/lib/mock/client-side";
+import { todayIso } from "@/lib/mock/client-side";
+import { currentClientId } from "./session";
 import {
   ChargilyError,
   chargilyConfig,
@@ -19,7 +20,6 @@ import {
 import { ApiFailure, loadState } from "./client-repo";
 
 const { payments, installments, plans, partnerStores } = schema;
-const CLIENT_ID = demoClient.id;
 
 export type CardMethod = "EDAHABIA" | "CIB";
 export type PaymentStatus = "pending" | "paid" | "failed" | "canceled";
@@ -60,7 +60,8 @@ export async function startPayment(db: Db, input: StartInput, requestOrigin: str
       "Clé Chargily incorrecte : c’est la clé publique (…_pk_). Mettez la clé secrète (test_sk_…) dans CHARGILY_SECRET_KEY.",
     );
   }
-  const state = await loadState(db);
+  const CLIENT_ID = await currentClientId();
+  const state = await loadState(db, CLIENT_ID);
   let amountDa: number;
   let description: string;
   let installmentId: string | null = null;
@@ -180,7 +181,7 @@ export async function getPayment(db: Db, paymentId: string): Promise<PaymentView
   const [p] = await db
     .select()
     .from(payments)
-    .where(and(eq(payments.id, paymentId), eq(payments.clientId, CLIENT_ID)));
+    .where(and(eq(payments.id, paymentId), eq(payments.clientId, await currentClientId())));
   if (!p) throw new ApiFailure(404, "not_found", "Paiement introuvable.");
 
   let status = p.status as PaymentStatus;

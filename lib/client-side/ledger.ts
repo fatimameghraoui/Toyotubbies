@@ -1,6 +1,6 @@
 // Pure calculations over the demo plans. Every amount on the client screens comes from here,
 // so the home card, plans, statistics, profile and late screen always agree.
-import { todayIso, demoClient, type Installment, type Plan } from "@/lib/mock/client-side";
+import { todayIso, type Installment, type Plan } from "@/lib/mock/client-side";
 
 export type OverdueItem = { plan: Plan; installment: Installment; daysLate: number };
 
@@ -70,9 +70,9 @@ export function installmentCounts(plans: Plan[]) {
   return { paid: all.filter((i) => i.paidOn).length, total: all.length };
 }
 
-/** Purchase cap still available: level cap minus what is still owed. */
-export function availableCapDa(plans: Plan[]): number {
-  return Math.max(0, demoClient.levelCapDa - remainingDa(plans));
+/** Purchase cap still available: the client's level cap minus what is still owed. */
+export function availableCapDa(plans: Plan[], levelCapDa: number): number {
+  return Math.max(0, levelCapDa - remainingDa(plans));
 }
 
 export function findInstallment(plans: Plan[], installmentId: string): OverdueItem | null {
@@ -107,10 +107,10 @@ export const formatMonth = (iso: string) => {
 export type OfferBlock = "late_installment" | "card_frozen" | "cap_exceeded";
 
 /** Why a new plan cannot be opened (checked in the browser for the UI and again on the server). */
-export function offerBlock(plans: Plan[], frozen: boolean, totalDa: number): OfferBlock | null {
+export function offerBlock(plans: Plan[], frozen: boolean, totalDa: number, levelCapDa: number): OfferBlock | null {
   if (overdue(plans).length > 0) return "late_installment";
   if (frozen) return "card_frozen";
   const financedDa = totalDa - Math.round(totalDa * 0.25);
-  if (financedDa > availableCapDa(plans)) return "cap_exceeded";
+  if (financedDa > availableCapDa(plans, levelCapDa)) return "cap_exceeded";
   return null;
 }

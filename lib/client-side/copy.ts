@@ -45,6 +45,8 @@ export const copy = {
   identity: {
     title: "Votre identité",
     subtitle: "Renseignez vos informations comme sur votre pièce d’identité.",
+    syntheticNote:
+      "Démo : utilisez un nom fictif. Seuls le nom, le numéro et la wilaya sont enregistrés ; vous pourrez supprimer le compte depuis votre profil.",
     lastName: "Nom",
     lastNamePlaceholder: "Votre nom",
     firstName: "Prénom",
@@ -140,6 +142,8 @@ export const copy = {
       "Nous vérifions vos informations. Cela prend généralement moins de 24 heures.",
     badge: "En cours",
     body: "Nous vous préviendrons dès que votre plafond sera disponible.",
+    createFailed: "Le compte n’a pas pu être créé",
+    back: "Revenir au numéro",
   },
   approved: {
     title: "Vous êtes éligible",

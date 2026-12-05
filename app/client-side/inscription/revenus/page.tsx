@@ -80,10 +80,20 @@ export default function IncomePage() {
           <span className="text-xs leading-4 text-qist-muted">{t.proofDemo}</span>
         </label>
 
-        <div className="flex w-full flex-col gap-1 rounded-qist-field bg-qist-surface px-3 py-2.5 text-xs text-qist-ink">
-          <p>{t.ongoingTitle}</p>
-          <p>{t.ongoingValue(formatDa(data.ongoingMonthlyDa))}</p>
-        </div>
+        <label className="flex w-full flex-col gap-1 rounded-qist-field bg-qist-surface px-3 py-2.5 text-xs text-qist-ink">
+          <span>{t.ongoingTitle}</span>
+          <span className="flex items-center gap-2">
+            <input
+              type="text"
+              inputMode="numeric"
+              value={data.ongoingMonthlyDa ? String(data.ongoingMonthlyDa) : ""}
+              placeholder="0"
+              onChange={(e) => update({ ongoingMonthlyDa: Math.min(1_000_000, Number(e.target.value.replace(/D/g, "") || 0)) })}
+              className="w-28 rounded-qist-field border border-qist-line px-2 py-1.5 text-[13px] font-semibold tabular-nums outline-none focus:border-qist-primary"
+            />
+            <span className="text-qist-muted">{t.ongoingValue(formatDa(data.ongoingMonthlyDa))}</span>
+          </span>
+        </label>
       </ScreenBody>
       <BottomActions>
         <QButton onClick={() => router.push("/client-side/inscription/recapitulatif")}>

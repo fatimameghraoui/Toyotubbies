@@ -79,7 +79,7 @@ export async function getExpansion(db: Db, a: ExpansionAssumptions, category: St
             ON y.category = x.category AND y.cell_id <> x.cell_id AND ST_DWithin(x.geog, y.geog, ${NMS_RADIUS_M}::float8)`,
     ),
     rows(db, sql`SELECT id, name, category, commune, lat, lng FROM partner_stores ORDER BY id`),
-    rows(db, sql`SELECT (SELECT count(*)::int FROM clients) AS clients, (SELECT max(scored_at) FROM expansion_grid) AS scored_at`),
+    rows(db, sql`SELECT (SELECT count(geog)::int FROM clients) AS clients, (SELECT max(scored_at) FROM expansion_grid) AS scored_at`),
     // Heat layer: positive cells; across all categories keep each cell's best value.
     rows(
       db,

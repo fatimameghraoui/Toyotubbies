@@ -34,8 +34,9 @@ export const clients = pgTable(
     levelCapDa: integer("level_cap_da").notNull(),
     balanceDa: integer("balance_da").notNull().default(0),
     frozen: boolean("frozen").notNull().default(false),
-    lat: doublePrecision("lat").notNull(),
-    lng: doublePrecision("lng").notNull(),
+    /** Null for accounts created at sign-up: we never guess where a client lives (geog is then null too). */
+    lat: doublePrecision("lat"),
+    lng: doublePrecision("lng"),
     geog: geogFromLatLng(),
   },
   (t) => [index("clients_geog_idx").using("gist", t.geog)],

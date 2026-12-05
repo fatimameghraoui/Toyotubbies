@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useDemo, type SupportRequest } from "@/components/client-side/demo-store";
 import { PageHeader } from "@/components/client-side/headers";
 import { InstallAppButton } from "@/components/pwa/pwa";
@@ -10,7 +11,6 @@ import { copy } from "@/lib/client-side/copy";
 import { formatNumber, maskPhone } from "@/lib/client-side/format";
 import { remainingDa } from "@/lib/client-side/ledger";
 import { cn } from "@/lib/utils";
-import { demoClient } from "@/lib/mock/client-side";
 
 // Figma: 11 · Profil et réglages (21:6791).
 // Rows either do something real in the demo (send a request a human handles) or say "Bientôt":
@@ -37,15 +37,22 @@ const SECTIONS: { title: string; rows: Row[] }[] = [
 const rowText = "text-[13px] leading-[17px] font-medium whitespace-pre";
 
 export default function ProfilePage() {
-  const { plans, requests, request, notify } = useDemo();
+  const { profile, plans, requests, request, notify, deleteAccount } = useDemo();
+  const router = useRouter();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const usedDa = remainingDa(plans);
-  const usedRatio = Math.min(100, (usedDa / demoClient.levelCapDa) * 100);
+  const usedRatio = profile.levelCapDa ? Math.min(100, (usedDa / profile.levelCapDa) * 100) : 0;
 
   function run(action: SupportRequest) {
     // Account deletion is irreversible: ask for a second tap before sending the request.
     if (action === "deletion" && !confirmDelete) {
       setConfirmDelete(true);
+      return;
+    }
+    // A sign-up account is the user's own: deleted at once with all its rows. The demo client stays a
+    // request handled by a person (it holds the scripted story).
+    if (action === "deletion" && !profile.isDemo) {
+      void deleteAccount().then((r) => (r.ok ? router.replace("/client-side") : notify(r.message)));
       return;
     }
     void request(action).then((r) => {
@@ -65,10 +72,10 @@ export default function ProfilePage() {
               </span>
               <div className="flex flex-col gap-[3px]">
                 <p className="text-lg leading-6 font-semibold text-qist-ink">
-                  {demoClient.firstName} {demoClient.lastName}
+                  {profile.firstName} {profile.lastName}
                 </p>
                 <p className="text-xs leading-4 text-qist-muted" dir="ltr">
-                  {maskPhone(demoClient.phoneDigits)}
+                  {maskPhone(profile.phoneDigits)}
                 </p>
               </div>
             </div>
@@ -83,13 +90,13 @@ export default function ProfilePage() {
           <div className="flex w-full items-center justify-between text-[13px] leading-[17px]">
             <p className="text-qist-muted">{t.used}</p>
             <p className="font-semibold text-qist-ink">
-              {formatNumber(usedDa)} / {formatNumber(demoClient.levelCapDa)} DA
+              {formatNumber(usedDa)} / {formatNumber(profile.levelCapDa)} DA
             </p>
           </div>
           <div
             role="progressbar"
             aria-valuemin={0}
-            aria-valuemax={demoClient.levelCapDa}
+            aria-valuemax={profile.levelCapDa}
             aria-valuenow={usedDa}
             aria-label={t.used}
             className="h-1.5 w-full overflow-hidden rounded-full bg-qist-line"

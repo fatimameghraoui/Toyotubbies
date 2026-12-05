@@ -7,7 +7,20 @@ export type SupportRequest = "review" | "contest" | "deletion";
 export const SUPPORT_REQUESTS: SupportRequest[] = ["review", "contest", "deletion"];
 export const PAYMENT_METHODS: PaymentMethod[] = ["balance", "EDAHABIA", "CIB"];
 
+/** The client using this browser (from the database). */
+export type ClientProfile = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  phoneDigits: string;
+  wilaya: string;
+  levelCapDa: number;
+  /** The synthetic demo client (Amina), opened by "Découvrir la démo". */
+  isDemo: boolean;
+};
+
 export type ClientState = {
+  profile: ClientProfile;
   balanceDa: number;
   frozen: boolean;
   plans: Plan[];

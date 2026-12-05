@@ -29,8 +29,13 @@ Amounts are integer DA. Business rules live in `lib/client-side/ledger.ts` and a
 
 | Method | Path | Request | Response | Errors |
 |---|---|---|---|---|
-| GET | `/api/client/state` | — | `ClientState` | 503 `db_unavailable` |
-| POST | `/api/client/reset` | — | `ClientState` (demo story restarted) | 503 |
+| GET | `/api/client/state` | — | `ClientState` of the current client (incl. `profile`) | 404 `account_not_found`, 503 `db_unavailable` |
+| POST | `/api/client/reset` | — | `ClientState` (demo story restarted, browser switched to the demo client) | 503 |
+| POST | `/api/client/signup` | `{ firstName, lastName, phoneDigits, wilaya }` | `ClientState` of the new empty account (0 DA, no plan, 20 000 DA cap); sets cookie `qist_client` | 400 `invalid_name` / `invalid_phone` / `invalid_wilaya`, 409 `phone_taken` |
+| POST | `/api/client/login` | `{ phoneDigits }` | `ClientState` of that account; sets cookie | 400, 404 `no_account` |
+| DELETE | `/api/client/account` | — | `{ deleted: true }` (account and all its rows; cookie cleared) | 409 `demo_account` |
+
+**Current client:** every `/api/client/*` and `/api/client/offers/*` call acts on the client whose id is in the httpOnly cookie `qist_client` (`lib/server/session.ts`); no cookie = the demo client `demo-amina`. No password or SMS code (hackathon rule: no custom auth) — replace with a prebuilt auth provider + OTP before real users. Sign-up stores only name, phone and wilaya; `lat`/`lng` stay NULL (migration `0003`), so new accounts are not counted by the expansion engine.
 | POST | `/api/client/installments/:id/pay` | — (pays from the Qist balance) | `ClientState` | 404 `not_found`, 409 `already_paid`, 409 `insufficient_balance` |
 | POST | `/api/client/payments` | `{ kind: "installment", installmentId, method: "EDAHABIA"\|"CIB" }` or `{ kind: "topup", amountDa, method }` | `{ paymentId, checkoutUrl }` → redirect to Chargily | 400, 404, 409, 502 `provider_error`, 503 `payments_not_configured` |
 | GET | `/api/client/payments/:id` | — | `{ id, status, kind, amountDa, next }` (asks Chargily while pending, settles if paid) | 404 |

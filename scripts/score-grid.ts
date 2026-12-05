@@ -55,7 +55,8 @@ cats AS (SELECT DISTINCT category FROM partner_stores),
 unserved AS (                    -- (client, k) where the client has NO partner of category k within 1 km
   SELECT cl.id, cl.geog, k.category
   FROM clients cl CROSS JOIN cats k
-  WHERE NOT EXISTS (
+  WHERE cl.geog IS NOT NULL       -- accounts created at sign-up have no location
+    AND NOT EXISTS (
     SELECT 1 FROM partner_stores p
     WHERE p.category = k.category AND ST_DWithin(p.geog, cl.geog, $8::float8)
   )

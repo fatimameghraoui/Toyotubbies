@@ -34,7 +34,7 @@ const iconButton =
   "relative flex size-9 items-center justify-center rounded-qist-field bg-qist-surface focus-visible:ring-3 focus-visible:ring-qist-primary-ring";
 
 export default function CardPage() {
-  const { plans, balanceDa, frozen, toggleFrozen, notifications, readNotificationIds } = useDemo();
+  const { profile, plans, balanceDa, frozen, toggleFrozen, notifications, readNotificationIds } = useDemo();
   const [hidden, setHidden] = useState(false);
   const amount = (value: number) => (hidden ? HIDDEN : formatDa(value));
 
@@ -78,7 +78,7 @@ export default function CardPage() {
           <div className="flex w-full items-center justify-between gap-2">
             <p className="text-[13px] leading-[18px] text-qist-muted">{t.available}</p>
             <p className="text-[15px] leading-[21px] font-semibold whitespace-nowrap text-qist-ink">
-              {amount(availableCapDa(plans))}
+              {amount(availableCapDa(plans, profile.levelCapDa))}
             </p>
           </div>
         </section>

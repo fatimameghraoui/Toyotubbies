@@ -3,15 +3,15 @@
 import { useEffect, useState } from "react";
 import { Check, Copy, Eye, EyeOff, RotateCcw } from "lucide-react";
 import { copy } from "@/lib/client-side/copy";
-import { demoCardIdentity } from "@/lib/mock/client-side";
+import { cardIdentityFor } from "@/lib/mock/client-side";
 import { cn } from "@/lib/utils";
+import { useDemo } from "./demo-store";
 import { QIcon } from "./icon";
 
 // Virtual card that flips (tap) to show its details on the back, like neobank cards: number, expiry
 // and CVV stay masked until "Afficher" and are masked again after 30 s or when the card turns back.
 const t = copy.card;
 const REVEAL_MS = 30_000;
-const MASKED_NUMBER = `••••  ••••  ••••  ${demoCardIdentity.last4}`;
 
 const face =
   "absolute inset-0 flex flex-col rounded-qist-panel bg-linear-128 from-qist-card-from from-3% via-qist-card-via via-48% to-qist-card-to to-87% text-white backface-hidden";
@@ -19,6 +19,8 @@ const iconButton =
   "flex size-8 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25 focus-visible:ring-3 focus-visible:ring-white/60 focus-visible:outline-none";
 
 export function QistCard({ frozen }: { frozen: boolean }) {
+  const card = cardIdentityFor(useDemo().profile);
+  const MASKED_NUMBER = `••••  ••••  ••••  ${card.last4}`;
   const [flipped, setFlipped] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -42,7 +44,7 @@ export function QistCard({ frozen }: { frozen: boolean }) {
 
   async function copyNumber() {
     try {
-      await navigator.clipboard.writeText(demoCardIdentity.number.replace(/\s/g, ""));
+      await navigator.clipboard.writeText(card.number.replace(/\s/g, ""));
       setCopied(true);
     } catch {
       /* clipboard blocked: nothing to do */
@@ -78,9 +80,9 @@ export function QistCard({ frozen }: { frozen: boolean }) {
             {MASKED_NUMBER}
           </span>
           <span className="flex w-full items-center justify-between text-xs leading-[17px]">
-            <span className="font-semibold">{demoCardIdentity.holder}</span>
+            <span className="font-semibold">{card.holder}</span>
             <span className="flex items-center gap-1.5 font-medium" dir="ltr">
-              {demoCardIdentity.expiry}
+              {card.expiry}
               <RotateCcw size={13} strokeWidth={2.2} aria-hidden className="opacity-70" />
             </span>
           </span>
@@ -94,7 +96,7 @@ export function QistCard({ frozen }: { frozen: boolean }) {
               <div className="min-w-0">
                 <p className="text-[11px] leading-4 text-white/70">{t.number}</p>
                 <p dir="ltr" className="text-[17px] leading-6 font-semibold tracking-wide whitespace-pre tabular-nums">
-                  {revealed ? demoCardIdentity.number.replace(/ /g, "  ") : MASKED_NUMBER}
+                  {revealed ? card.number.replace(/ /g, "  ") : MASKED_NUMBER}
                 </p>
               </div>
               <button
@@ -113,13 +115,13 @@ export function QistCard({ frozen }: { frozen: boolean }) {
               <div>
                 <p className="text-[11px] leading-4 text-white/70">{t.expiry}</p>
                 <p dir="ltr" className="text-[15px] leading-5 font-semibold tabular-nums">
-                  {demoCardIdentity.expiry}
+                  {card.expiry}
                 </p>
               </div>
               <div>
                 <p className="text-[11px] leading-4 text-white/70">{t.cvv}</p>
                 <p dir="ltr" className="rounded-md bg-white px-2 text-[15px] leading-5 font-semibold text-qist-ink tabular-nums">
-                  {revealed ? demoCardIdentity.cvv : "•••"}
+                  {revealed ? card.cvv : "•••"}
                 </p>
               </div>
               <p className="ms-auto self-center text-end text-[10px] leading-[13px] text-white/70">{t.detailsNote}</p>

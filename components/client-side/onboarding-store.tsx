@@ -3,7 +3,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { IncomeBracket } from "@/lib/client-side/eligibility";
 import type { Wilaya } from "@/lib/mock/wilayas";
-import { demoClient } from "@/lib/mock/client-side";
 
 export type IdDocType = "cnib" | "permis" | "passeport";
 export type JobSituation = "salarie" | "independant" | "etudiant" | "retraite" | "autre";
@@ -46,7 +45,8 @@ const DEFAULTS: OnboardingData = {
   situation: "salarie",
   incomeBracket: "30to60",
   incomeProof: false,
-  ongoingMonthlyDa: demoClient.ongoingMonthlyDa,
+  // Declared by the client on the income screen; a new client starts with none.
+  ongoingMonthlyDa: 0,
 };
 
 const STORAGE_KEY = "qist-onboarding-demo";

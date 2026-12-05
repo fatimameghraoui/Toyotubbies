@@ -62,6 +62,7 @@ export default function IdentityPage() {
       <form onSubmit={onSubmit} className="flex flex-1 flex-col">
         <ScreenBody className="gap-2 pt-2 pb-3">
           <ScreenTitle title={t.title} subtitle={t.subtitle} />
+          <p className="rounded-qist-field bg-qist-warning-soft px-3 py-2 text-xs leading-[17px] text-qist-warning">{t.syntheticNote}</p>
           <TextField
             id="lastName"
             label={t.lastName}

@@ -8,9 +8,9 @@ import { findInstallment } from "@/lib/client-side/ledger";
 import type { ClientState, SupportRequest } from "@/lib/client-side/state";
 import { todayIso, demoClient, type ClientNotification, type Plan, type TransactionType } from "@/lib/mock/client-side";
 import { seedClientRows, seedStoreRows } from "./seed";
+import { clearCurrentClient, currentClientId, isDemoClient, setCurrentClient } from "./session";
 
 const { clients, partnerStores, plans, installments, transactions, notifications, supportRequests } = schema;
-const CLIENT_ID = demoClient.id;
 
 export class ApiFailure extends Error {
   constructor(
@@ -47,22 +47,28 @@ export function autoSeedEnabled(): boolean {
 /** Creates the synthetic demo data the first time the API is used, only when SEED_DEMO_DATA=true. */
 export async function ensureSeeded(db: Db) {
   if (!autoSeedEnabled()) return;
-  const existing = await db.select({ id: clients.id }).from(clients).where(eq(clients.id, CLIENT_ID));
+  const existing = await db.select({ id: clients.id }).from(clients).where(eq(clients.id, demoClient.id));
   if (existing.length === 0) await insertSeed(db);
 }
 
-/** Restarts the demo story (late installment, two plans). Deleting the client cascades to its rows. */
+/** "Découvrir la démo": restarts the demo story (late installment, two plans) and switches the browser
+ * to the demo client. Deleting the client cascades to its rows. */
 export async function resetDemo(db: Db): Promise<ClientState> {
-  await db.delete(clients).where(eq(clients.id, CLIENT_ID));
+  await db.delete(clients).where(eq(clients.id, demoClient.id));
   await insertSeed(db);
-  return loadState(db);
+  await setCurrentClient(demoClient.id);
+  return loadState(db, demoClient.id);
 }
 
 // Read ------------------------------------------------------------------------------------------
 
-export async function loadState(db: Db): Promise<ClientState> {
+export async function loadState(db: Db, id?: string): Promise<ClientState> {
   await ensureSeeded(db);
+  const CLIENT_ID = id ?? (await currentClientId());
   const [client] = await db.select().from(clients).where(eq(clients.id, CLIENT_ID));
+  if (!client) {
+    throw new ApiFailure(404, "account_not_found", "Compte introuvable : reconnectez-vous ou ouvrez la démo.");
+  }
   const [planRows, instRows, txRows, notifRows, reqRows] = await db.batch([
     db
       .select({ plan: plans, merchant: partnerStores.name })
@@ -102,6 +108,15 @@ export async function loadState(db: Db): Promise<ClientState> {
   }));
 
   return {
+    profile: {
+      id: client.id,
+      firstName: client.firstName,
+      lastName: client.lastName,
+      phoneDigits: client.phoneDigits,
+      wilaya: client.wilaya,
+      levelCapDa: client.levelCapDa,
+      isDemo: isDemoClient(client.id),
+    },
     balanceDa: client.balanceDa,
     frozen: client.frozen,
     plans: planList,
@@ -135,14 +150,15 @@ export async function listStores(db: Db) {
 
 // Write -----------------------------------------------------------------------------------------
 
-function txRow(title: string, detail: string, amountDa: number, type: TransactionType) {
-  return { id: crypto.randomUUID(), clientId: CLIENT_ID, date: todayIso(), title, detail, amountDa, type };
+function txRow(clientId: string, title: string, detail: string, amountDa: number, type: TransactionType) {
+  return { id: crypto.randomUUID(), clientId, date: todayIso(), title, detail, amountDa, type };
 }
 
 /** Pays an installment from the Qist balance. Card payments go through Chargily (lib/server/payments.ts). */
 export async function payInstallmentFromBalance(db: Db, installmentId: string): Promise<ClientState> {
   const method = "balance";
-  const state = await loadState(db);
+  const CLIENT_ID = await currentClientId();
+  const state = await loadState(db, CLIENT_ID);
   const found = findInstallment(state.plans, installmentId);
   if (!found) throw new ApiFailure(404, "not_found", "Échéance introuvable.");
   const { plan, installment } = found;
@@ -165,6 +181,7 @@ export async function payInstallmentFromBalance(db: Db, installmentId: string): 
       .insert(transactions)
       .values(
         txRow(
+          CLIENT_ID,
           plan.merchant,
           installment.index === 0 ? `Acompte · ${plan.product}` : `${detail} · solde Qist`,
           -installment.amountDa,
@@ -177,13 +194,13 @@ export async function payInstallmentFromBalance(db: Db, installmentId: string): 
 
 export async function setFrozen(db: Db, frozen: boolean): Promise<ClientState> {
   await ensureSeeded(db);
-  await db.update(clients).set({ frozen }).where(eq(clients.id, CLIENT_ID));
+  await db.update(clients).set({ frozen }).where(eq(clients.id, await currentClientId()));
   return loadState(db);
 }
 
 export async function addRequest(db: Db, kind: SupportRequest): Promise<ClientState> {
   await ensureSeeded(db);
-  await db.insert(supportRequests).values({ clientId: CLIENT_ID, kind }).onConflictDoNothing();
+  await db.insert(supportRequests).values({ clientId: await currentClientId(), kind }).onConflictDoNothing();
   return loadState(db);
 }
 
@@ -193,7 +210,62 @@ export async function markNotificationsRead(db: Db, ids: string[]): Promise<Clie
     await db
       .update(notifications)
       .set({ read: true })
-      .where(and(eq(notifications.clientId, CLIENT_ID), inArray(notifications.id, ids)));
+      .where(and(eq(notifications.clientId, await currentClientId()), inArray(notifications.id, ids)));
   }
   return loadState(db);
+}
+
+// Accounts --------------------------------------------------------------------------------------
+// No custom auth (hackathon rule): the phone number picks the account and the browser keeps its id in
+// a cookie (lib/server/session.ts). Only name, phone and wilaya are stored: no ID number, selfie,
+// address or income (data minimisation, Law 18-07). Location stays empty: we never guess where a
+// client lives, so new accounts do not distort the expansion engine.
+
+const LEVEL1_CAP_DA = demoClient.levelCapDa;
+const NAME_RE = /^[\p{L}][\p{L}' -]{0,39}$/u;
+
+function cleanName(value: unknown, field: string): string {
+  const v = typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";
+  if (!NAME_RE.test(v)) throw new ApiFailure(400, "invalid_name", `${field} invalide.`);
+  return v;
+}
+
+function cleanPhone(value: unknown): string {
+  const v = typeof value === "string" ? value.replace(/\D/g, "").replace(/^0/, "") : "";
+  if (!/^[567]\d{8}$/.test(v)) throw new ApiFailure(400, "invalid_phone", "Numéro de mobile invalide.");
+  return v;
+}
+
+/** Sign-up: a new, empty account (0 DA, no plan, level 1 cap) that this browser then uses. */
+export async function createAccount(db: Db, input: Record<string, unknown>): Promise<ClientState> {
+  const firstName = cleanName(input.firstName, "Prénom");
+  const lastName = cleanName(input.lastName, "Nom");
+  const phoneDigits = cleanPhone(input.phoneDigits);
+  const wilaya = typeof input.wilaya === "string" && input.wilaya.trim() ? input.wilaya.trim().slice(0, 40) : "";
+  if (!wilaya) throw new ApiFailure(400, "invalid_wilaya", "Wilaya manquante.");
+  const [taken] = await db.select({ id: clients.id }).from(clients).where(eq(clients.phoneDigits, phoneDigits));
+  if (taken) throw new ApiFailure(409, "phone_taken", "Ce numéro a déjà un compte : utilisez « J’ai déjà un compte ».");
+
+  const id = `cli-${crypto.randomUUID()}`;
+  await db.insert(clients).values({ id, firstName, lastName, phoneDigits, wilaya, levelCapDa: LEVEL1_CAP_DA, lat: null, lng: null });
+  await setCurrentClient(id);
+  return loadState(db, id);
+}
+
+/** "J’ai déjà un compte": opens the account of this phone number (demo: no SMS code). */
+export async function openAccount(db: Db, input: Record<string, unknown>): Promise<ClientState> {
+  const phoneDigits = cleanPhone(input.phoneDigits);
+  const [found] = await db.select({ id: clients.id }).from(clients).where(eq(clients.phoneDigits, phoneDigits));
+  if (!found) throw new ApiFailure(404, "no_account", "Aucun compte pour ce numéro : créez-en un.");
+  await setCurrentClient(found.id);
+  return loadState(db, found.id);
+}
+
+/** Deletes the browser's own account and all its rows (cascade). The demo client is only reset. */
+export async function deleteOwnAccount(db: Db): Promise<{ deleted: true }> {
+  const id = await currentClientId();
+  if (isDemoClient(id)) throw new ApiFailure(409, "demo_account", "Le compte de démo ne se supprime pas : utilisez « Découvrir la démo » pour le réinitialiser.");
+  await db.delete(clients).where(eq(clients.id, id));
+  await clearCurrentClient();
+  return { deleted: true };
 }

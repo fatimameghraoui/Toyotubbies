@@ -20,7 +20,8 @@ import {
   type StoreInfo,
 } from "@/lib/caisse/types";
 import { availableCapDa, offerBlock } from "@/lib/client-side/ledger";
-import { buildPlan, demoClient, todayIso } from "@/lib/mock/client-side";
+import { buildPlan, todayIso } from "@/lib/mock/client-side";
+import { currentClientId } from "./session";
 import { seedProductRows } from "@/lib/mock/products";
 import { ApiFailure, autoSeedEnabled, loadState } from "./client-repo";
 import { seedStoreRows } from "./seed";
@@ -256,8 +257,8 @@ export async function getOffer(db: Db, code: string): Promise<OfferView> {
     options: PLAN_MONTHS.map((months) => ({ months, monthlyDa: monthlyDa(sale.priceDa, months) })),
     status: view.status,
     planId: plan?.id ?? null,
-    availableCapDa: availableCapDa(state.plans),
-    block: offerBlock(state.plans, state.frozen, sale.priceDa),
+    availableCapDa: availableCapDa(state.plans, state.profile.levelCapDa),
+    block: offerBlock(state.plans, state.frozen, sale.priceDa, state.profile.levelCapDa),
   };
 }
 
@@ -277,12 +278,13 @@ export async function acceptOffer(
   const months = Number(input.months) as PlanMonths;
   if (!PLAN_MONTHS.includes(months)) throw new ApiFailure(400, "invalid_months", "Durée : 3, 4 ou 5 mois.");
 
-  const state = await loadState(db);
+  const clientId = await currentClientId();
+  const state = await loadState(db, clientId);
   const { sale, store } = await loadSaleForClient(db, code);
   if (sale.status === "accepted") throw new ApiFailure(409, "already_accepted", "Cette vente a déjà été acceptée.");
   if (sale.status === "canceled") throw new ApiFailure(409, "sale_canceled", "Le vendeur a annulé cette vente.");
   if (sale.status === "expired") throw new ApiFailure(409, "sale_expired", "Ce QR a expiré. Demandez-en un nouveau au vendeur.");
-  const block = offerBlock(state.plans, state.frozen, sale.priceDa);
+  const block = offerBlock(state.plans, state.frozen, sale.priceDa, state.profile.levelCapDa);
   if (block) throw new ApiFailure(409, block, BLOCK_MESSAGES[block]);
   if (sale.productId) {
     const [p] = await db.select({ stock: products.stock }).from(products).where(eq(products.id, sale.productId));
@@ -303,7 +305,7 @@ export async function acceptOffer(
   await db.batch([
     db.insert(plans).values({
       id: plan.id,
-      clientId: demoClient.id,
+      clientId,
       storeId: store.id,
       product: plan.product,
       totalDa: plan.totalDa,
@@ -323,7 +325,7 @@ export async function acceptOffer(
     ),
     db
       .update(sales)
-      .set({ status: "accepted", clientId: demoClient.id, planId: plan.id, months, acceptedAt: new Date() })
+      .set({ status: "accepted", clientId, planId: plan.id, months, acceptedAt: new Date() })
       .where(and(eq(sales.id, code), inArray(sales.status, ["pending", "opened"]))),
     ...(sale.productId
       ? [

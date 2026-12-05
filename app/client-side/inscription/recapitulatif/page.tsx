@@ -11,7 +11,6 @@ import { BottomActions, Screen, ScreenBody, ScreenTitle } from "@/components/cli
 import { copy } from "@/lib/client-side/copy";
 import { BRACKET_INCOME_DA } from "@/lib/client-side/eligibility";
 import { formatNumber, maskPhone } from "@/lib/client-side/format";
-import { demoClient } from "@/lib/mock/client-side";
 
 // Figma: A07 · Récapitulatif et consentements (21:6575)
 const t = copy.summary;
@@ -51,13 +50,11 @@ export default function SummaryPage() {
   const [terms, setTerms] = useState(false);
   const [identityConsent, setIdentityConsent] = useState(false);
 
-  // Empty fields fall back to the synthetic demo person so the screen can be opened directly.
-  const fullName =
-    `${data.firstName} ${data.lastName}`.trim() || `${demoClient.firstName} ${demoClient.lastName}`;
+  const fullName = `${data.firstName} ${data.lastName}`.trim() || "—";
   const rows = [
     { label: t.phone, value: maskPhone(data.phoneDigits), href: "/client-side/inscription/telephone" },
     { label: t.identity, value: fullName, href: "/client-side/inscription/identite" },
-    { label: t.address, value: `${data.wilaya ?? demoClient.wilaya}, Algérie`, href: "/client-side/inscription/identite" },
+    { label: t.address, value: data.wilaya ? `${data.wilaya}, Algérie` : "—", href: "/client-side/inscription/identite" },
     { label: t.idDocument, value: copy.idDocument.types[data.idType], href: "/client-side/inscription/piece-identite" },
     { label: t.face, value: t.faceVerified, href: "/client-side/inscription/selfie" },
     {

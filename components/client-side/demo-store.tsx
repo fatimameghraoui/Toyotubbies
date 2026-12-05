@@ -17,6 +17,7 @@ export type DemoState = ClientState & {
 };
 
 const EMPTY: DemoState = {
+  profile: { id: "", firstName: "", lastName: "", phoneDigits: "", wilaya: "", levelCapDa: 0, isDemo: false },
   plans: [],
   balanceDa: 0,
   frozen: false,
@@ -34,6 +35,12 @@ export type CheckoutResult = { ok: true; checkoutUrl: string } | { ok: false; me
 type Actions = {
   reload: () => Promise<void>;
   reset: () => Promise<ActionResult>;
+  /** Sign-up: creates an empty account on the server; the browser then uses it (cookie). */
+  signup: (input: { firstName: string; lastName: string; phoneDigits: string; wilaya: string }) => Promise<ActionResult>;
+  /** "J’ai déjà un compte": opens the account of this phone number. */
+  login: (phoneDigits: string) => Promise<ActionResult>;
+  /** Deletes this browser's own account (not the demo one). */
+  deleteAccount: () => Promise<ActionResult>;
   payFromBalance: (installmentId: string) => Promise<ActionResult>;
   startCardPayment: (
     input: { kind: "installment"; installmentId: string } | { kind: "topup"; amountDa: number },
@@ -99,6 +106,21 @@ export function DemoStoreProvider({ children }: { children: React.ReactNode }) {
     () => ({
       reload,
       reset: () => run("reset", {}),
+      signup: (input) => run("signup", input, true),
+      login: (phoneDigits) => run("login", { phoneDigits }, true),
+      deleteAccount: async () => {
+        try {
+          const res = await fetch("/api/client/account", { method: "DELETE", cache: "no-store" });
+          if (res.ok) {
+            setState(EMPTY);
+            return { ok: true };
+          }
+          const err = (await res.json().catch(() => null)) as ApiError | null;
+          return { ok: false, message: err?.message ?? `Erreur serveur (${res.status}).` };
+        } catch {
+          return { ok: false, message: NETWORK_ERROR };
+        }
+      },
       payFromBalance: (installmentId) => run(`installments/${encodeURIComponent(installmentId)}/pay`, {}, true),
       startCardPayment: async (input, method) => {
         const r = await api<{ paymentId: string; checkoutUrl: string }>("payments", { ...input, method });

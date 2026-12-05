@@ -1,7 +1,10 @@
 "use client";
 
+import { useState } from "react";
+
 import { useRouter } from "next/navigation";
 import { OnboardingHeader } from "@/components/client-side/headers";
+import { useDemo } from "@/components/client-side/demo-store";
 import { useOnboarding } from "@/components/client-side/onboarding-store";
 import { QButton } from "@/components/client-side/q-button";
 import { BottomActions, Screen, ScreenBody, ScreenTitle } from "@/components/client-side/screen";
@@ -26,12 +29,23 @@ export default function PhonePage() {
   const router = useRouter();
   const { data, update } = useOnboarding();
   const login = useLoginMode();
+  const { login: openAccount } = useDemo();
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const valid = isValidMobile(data.phoneDigits);
 
-  function onSubmit(e: React.FormEvent) {
+  async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    // No SMS verification step: the number goes straight to the next screen.
-    if (valid) router.push(login ? "/client-side/carte" : "/client-side/inscription/identite");
+    if (!valid || busy) return;
+    // No SMS verification step (demo): signup goes on to identity; login opens that number's account.
+    if (!login) return router.push("/client-side/inscription/identite");
+    setBusy(true);
+    const r = await openAccount(data.phoneDigits);
+    if (r.ok) router.push("/client-side/carte");
+    else {
+      setError(r.message);
+      setBusy(false);
+    }
   }
 
   return (
@@ -63,9 +77,14 @@ export default function PhonePage() {
               />
             </div>
           </div>
+          {error ? (
+            <p role="alert" className="rounded-qist-field bg-qist-danger-soft px-3 py-2 text-[13px] leading-[18px] text-qist-danger">
+              {error}
+            </p>
+          ) : null}
         </ScreenBody>
         <BottomActions>
-          <QButton type="submit" disabled={!valid}>
+          <QButton type="submit" disabled={!valid || busy} aria-busy={busy}>
             {t.submit}
           </QButton>
         </BottomActions>
