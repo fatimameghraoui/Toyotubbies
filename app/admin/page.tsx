@@ -1,18 +1,20 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { RefreshCw } from "lucide-react";
-import { DailyColumns, Funnel, RepaymentBar } from "@/components/admin/charts";
+import { BadgeCheck, Clock3, Percent, ShoppingBag, Store, TriangleAlert, Users, Wallet } from "lucide-react";
+import { Card, PageHeader, StatCard } from "@/components/admin/admin-shell";
+import { ActivityChart, ProgressRows, RepaymentDonut } from "@/components/admin/charts";
 import { adminCopy } from "@/lib/admin/copy";
 import { COMMISSION_RATE } from "@/lib/business";
-import { DAILY_WINDOW, type AdminOverview, type LateRow, type RequestRow } from "@/lib/admin/types";
+import { type AdminOverview, type LateRow, type RequestRow } from "@/lib/admin/types";
 import type { ApiError } from "@/lib/client-side/state";
 import { formatDa } from "@/lib/client-side/format";
 import { formatLongDate } from "@/lib/client-side/ledger";
 import { cn } from "@/lib/utils";
 
-// CEO console: live analytics from Neon + the two human actions the team owns (late-payment
-// reminders, client requests). Every figure is defined in lib/server/admin-repo.ts.
+// CEO console overview, laid out like the reference dashboard: KPI tiles, activity chart + donut, then
+// the human actions the team owns (late-payment reminders, client requests). Every figure is defined in
+// lib/server/admin-repo.ts; nothing here is decorative — each panel either informs or triggers an action.
 const t = adminCopy;
 /** Starting value of the editable commission field, from the shared business config (lib/business.ts). */
 const DEFAULT_COMMISSION_PCT = Math.round(COMMISSION_RATE * 1000) / 10;
@@ -53,14 +55,17 @@ export default function AdminPage() {
     void load();
   }, [load]);
 
+  const header = <PageHeader title={t.overviewTitle} badge={t.synthetic} updatedAt={data?.generatedAt} onRefresh={load} loading={loading} />;
+
   if (!data) {
     return (
-      <Shell onRefresh={load} loading={loading}>
+      <>
+        {header}
         <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 text-center">
           {error ? (
             <>
               <p className="text-[15px] text-qist-danger">{error}</p>
-              <button type="button" onClick={() => void load()} className="rounded-qist-field border border-qist-line bg-qist-surface px-4 py-2 text-sm font-semibold text-qist-link">
+              <button type="button" onClick={() => void load()} className="rounded-full border border-qist-line bg-qist-surface px-4 py-2 text-sm font-semibold text-qist-link">
                 {t.retry}
               </button>
             </>
@@ -71,7 +76,7 @@ export default function AdminPage() {
             </>
           )}
         </div>
-      </Shell>
+      </>
     );
   }
 
@@ -81,16 +86,19 @@ export default function AdminPage() {
   const paid = data.funnel.find((s) => s.key === "paid")?.count ?? 0;
 
   return (
-    <Shell onRefresh={load} loading={loading} updatedAt={data.generatedAt}>
+    <>
+      {header}
       {error ? (
         <p role="alert" className="rounded-qist-field bg-qist-danger-soft px-3 py-2 text-[13px] text-qist-danger">
           {error}
         </p>
       ) : null}
 
-      <section id="overview" aria-label={t.nav.overview} className="grid scroll-mt-24 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Kpi label={t.kpi.volume} value={formatDa(k.volumeDa)} sub={t.kpi.volumeSub(k.validatedSales)} />
-        <Kpi
+      <section aria-label={t.nav.overview} className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard icon={ShoppingBag} tone="primary" label={t.kpi.volume} value={formatDa(k.volumeDa)} sub={t.kpi.volumeSub(k.validatedSales)} />
+        <StatCard
+          icon={Wallet}
+          tone="deep"
           label={t.kpi.revenue}
           value={formatDa(Math.round((k.volumeDa * rate) / 100))}
           sub={
@@ -102,56 +110,60 @@ export default function AdminPage() {
                 value={commission}
                 onChange={(e) => setCommission(e.target.value.replace(/[^\d.,]/g, "").slice(0, 4))}
                 aria-label="Commission marchand en %"
-                className="w-11 rounded border border-qist-line bg-qist-surface px-1 py-0.5 text-end text-xs font-semibold text-qist-ink outline-none focus:border-qist-primary"
+                className="w-10 rounded border border-qist-line bg-qist-surface px-1 py-0.5 text-end text-xs font-semibold text-qist-ink outline-none focus:border-qist-primary"
               />
               <span>%</span>
             </label>
           }
         />
-        <Kpi label={t.kpi.outstanding} value={formatDa(k.outstandingDa)} sub={t.kpi.outstandingSub} />
-        <Kpi
+        <StatCard icon={Clock3} tone="warning" label={t.kpi.outstanding} value={formatDa(k.outstandingDa)} sub={t.kpi.outstandingSub} />
+        <StatCard icon={BadgeCheck} tone="success" label={t.kpi.collected} value={formatDa(k.collectedDa)} sub={t.kpi.collectedSub} />
+      </section>
+
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[2fr_1fr]">
+        <Card title={t.activity.title} subtitle={t.activity.subtitle}>
+          <ActivityChart
+            dates={data.daily.map((d) => d.date)}
+            series={[
+              { key: "volume", label: t.activity.volume, color: "var(--viz-series)", values: data.daily.map((d) => d.volumeDa) },
+              { key: "collected", label: t.activity.collected, color: "var(--viz-series-2)", values: data.daily.map((d) => d.collectedDa) },
+            ]}
+          />
+        </Card>
+        <Card title={t.donut.title} subtitle={t.charts.repaymentSub}>
+          <RepaymentDonut parts={data.repayment} />
+        </Card>
+      </div>
+
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard
+          icon={TriangleAlert}
+          tone="primary"
           label={t.kpi.lateRate}
           value={`${k.lateRatePct.toLocaleString("fr-FR")} %`}
           sub={t.kpi.lateRateSub(formatDa(k.lateDa), k.lateCount)}
-          tone={k.lateCount ? "critical" : "good"}
         />
-        <Kpi label={t.kpi.collected} value={formatDa(k.collectedDa)} sub={t.kpi.collectedSub} />
-        <Kpi label={t.kpi.basket} value={formatDa(k.avgBasketDa)} sub={t.kpi.basketSub(k.awaitingDownPayment)} />
-        <Kpi label={t.kpi.stores} value={String(k.activeStores)} sub={t.kpi.storesSub(k.partnerStores)} />
-        <Kpi label={t.kpi.clients} value={String(k.clients)} sub={t.kpi.clientsSub} />
+        <StatCard icon={Percent} tone="deep" label={t.kpi.basket} value={formatDa(k.avgBasketDa)} sub={t.kpi.basketSub(k.awaitingDownPayment)} />
+        <StatCard icon={Store} tone="warning" label={t.kpi.stores} value={String(k.activeStores)} sub={t.kpi.storesSub(k.partnerStores)} />
+        <StatCard icon={Users} tone="success" label={t.kpi.clients} value={String(k.clients)} sub={t.kpi.clientsSub} />
       </section>
 
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-        <Panel title={t.charts.volume} subtitle={t.charts.volumeSub(DAILY_WINDOW)}>
-          <DailyColumns label={t.charts.volume} points={data.daily.map((d) => ({ date: d.date, value: d.volumeDa }))} />
-        </Panel>
-        <Panel title={t.charts.collected} subtitle={t.charts.collectedSub(DAILY_WINDOW)}>
-          <DailyColumns label={t.charts.collected} points={data.daily.map((d) => ({ date: d.date, value: d.collectedDa }))} />
-        </Panel>
-      </div>
-
-      <div id="risk" className="grid scroll-mt-24 grid-cols-1 gap-3 lg:grid-cols-2">
-        <Panel title={t.charts.funnel} subtitle={t.charts.funnelSub(created ? `${Math.round((paid / created) * 100)} %` : "—")}>
-          <Funnel steps={data.funnel.map((s) => ({ label: t.charts.funnelSteps[s.key], count: s.count }))} />
-        </Panel>
-        <Panel title={t.charts.repayment} subtitle={t.charts.repaymentSub}>
-          <RepaymentBar parts={data.repayment} />
-        </Panel>
-      </div>
-
-      <div id="actions" className="grid scroll-mt-24 grid-cols-1 gap-3 xl:grid-cols-[1.6fr_1fr]">
-        <Panel title={t.late.title} subtitle={t.late.subtitle}>
-          <LateTable rows={data.late} onDone={load} />
-        </Panel>
-        <Panel title={t.requests.title} subtitle={t.requests.subtitle}>
+      <div id="actions" className="grid scroll-mt-20 grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
+        <Card title={t.charts.funnel} subtitle={t.charts.funnelSub(created ? `${Math.round((paid / created) * 100)} %` : "—")}>
+          <ProgressRows steps={data.funnel.map((s) => ({ label: t.charts.funnelSteps[s.key], count: s.count }))} />
+        </Card>
+        <Card title={t.requests.title} subtitle={t.requests.subtitle}>
           <Requests rows={data.requests} onDone={load} />
-        </Panel>
+        </Card>
+        <Card title={t.recent.title} subtitle={t.late.subtitle} className="lg:col-span-2 xl:col-span-1">
+          <RecentLate rows={data.late} onDone={load} />
+        </Card>
       </div>
 
-      <div id="stores" className="scroll-mt-24">
-        <Panel title={t.stores.title} subtitle={t.stores.subtitle}>
-          <div className="-mx-4 overflow-x-auto px-4">
-            <table className="w-full min-w-[560px] text-[13px] tabular-nums">
+      <div className="grid grid-cols-1 gap-4">
+        <Card title={t.stores.title} subtitle={t.stores.subtitle}>
+          <div className="-mx-5 overflow-x-auto px-5">
+            <table className="w-full min-w-[520px] text-[13px] tabular-nums">
               <thead>
                 <tr className="text-qist-muted">
                   <th className="py-2 text-start font-medium">{t.stores.cols.store}</th>
@@ -179,21 +191,18 @@ export default function AdminPage() {
               </tbody>
             </table>
           </div>
-        </Panel>
-      </div>
+        </Card>
 
-      <div id="payments" className="scroll-mt-24">
-        <Panel title={t.payments.title} subtitle={t.payments.subtitle}>
+        <Card title={t.payments.title} subtitle={t.payments.subtitle}>
           {data.payments.length === 0 ? (
             <p className="text-[13px] text-qist-muted">{t.payments.empty}</p>
           ) : (
-            <div className="-mx-4 overflow-x-auto px-4">
-              <table className="w-full min-w-[620px] text-[13px] tabular-nums">
+            <div className="-mx-5 overflow-x-auto px-5">
+              <table className="w-full min-w-[560px] text-[13px] tabular-nums">
                 <thead>
                   <tr className="text-qist-muted">
                     <th className="py-2 text-start font-medium">{t.payments.cols.date}</th>
                     <th className="py-2 text-start font-medium">{t.payments.cols.client}</th>
-                    <th className="py-2 text-start font-medium">{t.payments.cols.type}</th>
                     <th className="py-2 text-start font-medium">{t.payments.cols.method}</th>
                     <th className="py-2 text-end font-medium">{t.payments.cols.amount}</th>
                     <th className="py-2 text-end font-medium">{t.payments.cols.status}</th>
@@ -205,8 +214,10 @@ export default function AdminPage() {
                       <td className="py-2">
                         {new Date(p.createdAt).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
                       </td>
-                      <td className="py-2">{p.clientName}</td>
-                      <td className="py-2">{t.payments.kinds[p.kind]}</td>
+                      <td className="py-2">
+                        <span className="block">{p.clientName}</span>
+                        <span className="block text-xs text-qist-muted">{t.payments.kinds[p.kind]}</span>
+                      </td>
                       <td className="py-2">
                         {p.method}{" "}
                         <span className="ms-1 rounded-full bg-qist-line/60 px-1.5 py-0.5 text-[10px] font-semibold text-qist-muted">
@@ -225,93 +236,11 @@ export default function AdminPage() {
               </table>
             </div>
           )}
-        </Panel>
+        </Card>
       </div>
 
-      <p className="pb-6 text-center text-xs text-qist-muted">{t.noAuth}</p>
-    </Shell>
-  );
-}
-
-function Shell({
-  children,
-  onRefresh,
-  loading,
-  updatedAt,
-}: {
-  children: React.ReactNode;
-  onRefresh: () => void;
-  loading: boolean;
-  updatedAt?: string;
-}) {
-  return (
-    <>
-      <header className="sticky top-0 z-30 border-b border-qist-line bg-qist-bg/95 backdrop-blur">
-        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
-          <div className="flex items-baseline gap-2">
-            <span className="text-[23px] leading-8 font-semibold text-qist-brand-deep">Qist.</span>
-            <span className="text-sm font-semibold text-qist-ink">{t.title}</span>
-          </div>
-          <nav aria-label="Sections" className="order-last -mx-1 flex w-full gap-1 overflow-x-auto text-[13px] md:order-none md:w-auto">
-            {(Object.keys(t.nav) as (keyof typeof t.nav)[]).map((key) => (
-              <a key={key} href={`#${key}`} className="rounded-qist-field px-2.5 py-1.5 whitespace-nowrap text-qist-muted hover:bg-qist-primary-soft hover:text-qist-link">
-                {t.nav[key]}
-              </a>
-            ))}
-          </nav>
-          <div className="ms-auto flex items-center gap-3">
-            <span className="rounded-full bg-qist-warning-soft px-2.5 py-1 text-[11px] font-semibold text-qist-warning">{t.synthetic}</span>
-            {updatedAt ? (
-              <span className="hidden text-xs text-qist-muted sm:inline">
-                {t.updated(new Date(updatedAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }))}
-              </span>
-            ) : null}
-            <button
-              type="button"
-              onClick={onRefresh}
-              disabled={loading}
-              className="flex items-center gap-1.5 rounded-qist-field border border-qist-line bg-qist-surface px-3 py-1.5 text-[13px] font-semibold text-qist-link disabled:opacity-60"
-            >
-              <RefreshCw size={14} strokeWidth={2.2} className={loading ? "animate-spin" : undefined} />
-              {t.refresh}
-            </button>
-          </div>
-        </div>
-      </header>
-      <main className="mx-auto flex max-w-[1200px] flex-col gap-3 px-4 py-5 sm:px-6">{children}</main>
+      <p className="pb-4 text-center text-xs text-qist-muted">{t.noAuth}</p>
     </>
-  );
-}
-
-function Kpi({ label, value, sub, tone }: { label: string; value: string; sub: React.ReactNode; tone?: "good" | "critical" }) {
-  return (
-    <div className="flex flex-col gap-1 rounded-qist-card border border-qist-line bg-qist-surface p-4">
-      <span className="flex items-center gap-1.5 text-[13px] leading-[18px] text-qist-muted">
-        {tone ? (
-          <span
-            aria-hidden
-            className={cn("flex size-3.5 items-center justify-center rounded-full text-[9px] font-bold text-white", tone === "good" ? "bg-(--viz-good)" : "bg-(--viz-critical)")}
-          >
-            {tone === "good" ? "✓" : "!"}
-          </span>
-        ) : null}
-        {label}
-      </span>
-      <span className="text-[26px] leading-[32px] font-semibold text-qist-ink tabular-nums">{value}</span>
-      <span className="text-xs leading-[17px] text-qist-muted">{sub}</span>
-    </div>
-  );
-}
-
-function Panel({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
-  return (
-    <section className="flex min-w-0 flex-col gap-4 rounded-qist-card border border-qist-line bg-qist-surface p-4">
-      <header className="flex flex-col gap-0.5">
-        <h2 className="text-[17px] leading-[23px] font-semibold text-qist-ink">{title}</h2>
-        {subtitle ? <p className="text-xs leading-[17px] text-qist-muted">{subtitle}</p> : null}
-      </header>
-      {children}
-    </section>
   );
 }
 
@@ -330,7 +259,8 @@ function StatusBadge({ tone, children }: { tone: "good" | "critical" | "neutral"
   );
 }
 
-function LateTable({ rows, onDone }: { rows: LateRow[]; onDone: () => Promise<void> }) {
+/** "Recent records" list of the reference, used for late installments: one tap sends a reminder. */
+function RecentLate({ rows, onDone }: { rows: LateRow[]; onDone: () => Promise<void> }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   if (rows.length === 0) return <p className="text-[13px] text-qist-muted">{t.late.empty}</p>;
@@ -346,49 +276,46 @@ function LateTable({ rows, onDone }: { rows: LateRow[]; onDone: () => Promise<vo
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="-mx-4 overflow-x-auto px-4">
-        <table className="w-full min-w-[560px] text-[13px] tabular-nums">
-          <thead>
-            <tr className="text-qist-muted">
-              <th className="py-2 text-start font-medium">{t.late.cols.client}</th>
-              <th className="py-2 text-start font-medium">{t.late.cols.store}</th>
-              <th className="py-2 text-end font-medium">{t.late.cols.amount}</th>
-              <th className="py-2 text-end font-medium">{t.late.cols.due}</th>
-              <th className="py-2 text-end font-medium">{t.late.cols.action}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.installmentId} className="border-t border-qist-line">
-                <td className="py-2 font-semibold">{r.clientName}</td>
-                <td className="py-2">
-                  <span className="block">{r.storeName}</span>
-                  <span className="block text-xs text-qist-muted">{r.product}</span>
-                </td>
-                <td className="py-2 text-end font-semibold">{formatDa(r.amountDa)}</td>
-                <td className="py-2 text-end">
-                  <span className="block">{formatLongDate(r.dueDate)}</span>
-                  <span className="block text-xs font-semibold text-qist-danger">{t.late.daysLate(r.daysLate)}</span>
-                </td>
-                <td className="py-2 text-end">
-                  {r.remindedToday ? (
-                    <StatusBadge tone="good">{t.late.reminded}</StatusBadge>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => void remind(r.installmentId)}
-                      disabled={busy !== null}
-                      className="rounded-qist-field bg-qist-primary px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-white disabled:opacity-60"
-                    >
-                      {busy === r.installmentId ? t.late.sending : t.late.remind}
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <ul className="flex flex-col">
+        {rows.map((r) => (
+          <li key={r.installmentId} className="flex flex-col gap-2 border-t border-qist-line py-3 first:border-t-0 first:pt-0">
+            <div className="flex items-center gap-3">
+              <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-qist-primary-soft text-[13px] font-bold text-qist-link">
+                {r.clientName
+                  .split(" ")
+                  .map((w) => w[0])
+                  .join("")
+                  .slice(0, 2)}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[13px] font-semibold text-qist-ink">{r.clientName}</span>
+                <span className="block truncate text-xs text-qist-muted">
+                  {r.storeName} · {r.product}
+                </span>
+              </span>
+              <span className="flex shrink-0 flex-col items-end">
+                <span className="text-[13px] font-bold text-qist-ink tabular-nums">{formatDa(r.amountDa)}</span>
+                <span className="text-[11px] font-semibold text-qist-danger">{t.late.daysLate(r.daysLate)}</span>
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2 ps-12">
+              <span className="text-xs text-qist-muted">{formatLongDate(r.dueDate)}</span>
+              {r.remindedToday ? (
+                <StatusBadge tone="good">{t.late.reminded}</StatusBadge>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void remind(r.installmentId)}
+                  disabled={busy !== null}
+                  className="shrink-0 rounded-full bg-qist-primary px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-white disabled:opacity-60"
+                >
+                  {busy === r.installmentId ? t.late.sending : t.late.remind}
+                </button>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
       {message ? <p role="alert" className="text-xs text-qist-danger">{message}</p> : null}
     </div>
   );

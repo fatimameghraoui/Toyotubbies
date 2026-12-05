@@ -40,6 +40,7 @@ Amounts are integer DA. Business rules live in `lib/client-side/ledger.ts` and a
 | GET | `/api/admin/overview` | — | `AdminOverview` (KPIs, 14-day series, funnel, repayment, stores, late installments, requests, last payments — `lib/admin/types.ts`) | 503 |
 | POST | `/api/admin/reminders` | `{ installmentId }` | `{ sent: true }` (in-app notification `rem-<installment>-<date>`) | 404, 409 `already_paid` / `not_late` / `already_reminded` |
 | PATCH | `/api/admin/requests/:id` | `{ status: "ouverte" \| "traitée" }` | `{ id, status }` | 400 `invalid_status`, 404 |
+| GET | `/api/admin/expansion` | query, all optional: `category`, `commissionPct`, `partnershipMonths`, `visitCostDa`, `plansPerClientMonth` | `ExpansionResult` (`lib/expansion/types.ts`): top 12 distinct opportunities, heat cells, partners, totals. Read-only; bad or out-of-range values fall back to `lib/business.ts` | 503 |
 | GET | `/api/caisse/products` | — | `{ store: StoreInfo, products: Product[] }` | 503 |
 | POST | `/api/caisse/products` | `{ name, category, priceDa, stock }` | `Product` | 400 `invalid_name` / `invalid_category` / `invalid_price` (1 000 DA … store max basket) / `invalid_stock` |
 | PATCH | `/api/caisse/products/:id` | any of `{ name, category, priceDa, stock, active }` | `Product` | 400, 404 |
@@ -103,11 +104,20 @@ type StoreCategory = "electromenager" | "mode" | "meubles" | "telephonie" | "inf
 ## No-DB behaviour
 Without `DATABASE_URL` the API answers 503 and the app shows "Serveur indisponible" with a retry.
 
+## Expansion engine (`/admin/expansion`, `lib/server/expansion-repo.ts`)
+- `scripts/score-grid.ts` writes `expansion_grid`: one row per (250 m cell, store category) over Alger with `d_k`
+  (distance-decayed clients that have no partner of that category within 1 km), `partners_1km` and `basket_da`
+  (average accepted sale price of the category).
+- The API recomputes `expected_da = d_k × plans per client per month × basket × commission − visit cost ÷ (1 + partners_1km) ÷ partnership months`
+  from the assumptions in the request, then keeps one cell per category within 1 km (greedy non-maximum
+  suppression, `lib/expansion/nms.ts`; neighbour pairs come from PostGIS `ST_DWithin`).
+- Not AI: deterministic geospatial maths, every figure explainable. The assumptions are hypotheses to validate (`lib/business.ts`).
+
 ## AI I/O
-None in this slice (no AI feature on the client side yet).
+None. The expansion engine is deliberately not an AI model (see above).
 
 ## Seed data
 `lib/server/seed.ts` inserts the synthetic story (2 plans, 1 installment 4 days late, 4 transactions,
-4 notifications) and 12 partner stores. It runs automatically when the demo client does not exist yet,
-and again on `POST /api/client/reset`. The cashier catalogue (8 synthetic products for the fictional
+4 notifications) and 12 partner stores. It runs automatically only when `SEED_DEMO_DATA=true` and the demo client does not exist yet,
+and on `POST /api/client/reset` (a person presses the button). The catalogue below follows the same flag. The cashier catalogue (8 synthetic products for the fictional
 Boutique Nour, `lib/mock/products.ts`) is inserted on the first `/api/caisse/*` call.

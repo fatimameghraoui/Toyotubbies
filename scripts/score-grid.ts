@@ -12,6 +12,7 @@
 import { neon } from "@neondatabase/serverless";
 // Explicit .ts extension: Node runs this script directly (type stripping), without a bundler.
 import { COMMISSION_RATE, PARTNERSHIP_MONTHS, PLANS_PER_CLIENT_MONTH, VISIT_COST_DA } from "../lib/business.ts";
+import { NMS_RADIUS_M, nonMaxSuppression, type NeighbourPair } from "../lib/expansion/nms.ts";
 
 const BOX = { latMin: 36.7, latMax: 36.79, lngMin: 2.93, lngMax: 3.2 };
 const CELL_M = 250;
@@ -115,7 +116,7 @@ console.table(top);
 // Neighbouring cells around one gap all score high and would fill the list with the same opportunity.
 // Greedy NMS per category: walk cells best-first and keep one only if no already-KEPT cell of the same
 // category lies within NMS_M. PostGIS finds the neighbour pairs (ST_DWithin); JS only does the bookkeeping.
-const NMS_M = 1000; // = the 1 km service radius: two picks closer than this reach the same clients
+const NMS_M = NMS_RADIUS_M;
 
 type Candidate = {
   cell_id: string; category: string; lat: number; lng: number; zone: string;
@@ -143,32 +144,18 @@ const [candidates, pairs] = (await sql.transaction(
     ),
   ],
   { readOnly: true },
-)) as [Candidate[], { category: string; a: string; b: string }[]];
+)) as [Candidate[], NeighbourPair[]];
 
-const neighbours = new Map<string, Set<string>>();
-for (const { category, a, b } of pairs) {
-  const key = `${category}|${a}`;
-  if (!neighbours.has(key)) neighbours.set(key, new Set());
-  neighbours.get(key)!.add(b);
-}
+const kept = nonMaxSuppression(candidates, pairs);
 
-const kept: Candidate[] = [];
-const keptCells = new Map<string, Set<string>>(); // category -> kept cell ids
-for (const c of candidates) {
-  const keptHere = keptCells.get(c.category) ?? new Set<string>();
-  const near = neighbours.get(`${c.category}|${c.cell_id}`) ?? new Set<string>();
-  if ([...near].some((id) => keptHere.has(id))) continue; // a better kept cell is within NMS_M
-  keptHere.add(c.cell_id);
-  keptCells.set(c.category, keptHere);
-  kept.push(c);
-}
+
 
 console.log(`\nNMS (${NMS_M} m, per category): ${candidates.length} positive cells → ${kept.length} distinct opportunities`);
 console.table(
-  [...keptCells].map(([category, ids]) => ({
+  [...new Set(candidates.map((c) => c.category))].map((category) => ({
     category,
     positive: candidates.filter((c) => c.category === category).length,
-    distinct: ids.size,
+    distinct: kept.filter((c) => c.category === category).length,
   })),
 );
 console.log("\nTOP 10 DISTINCT OPPORTUNITIES (DA / month, model estimate)");
