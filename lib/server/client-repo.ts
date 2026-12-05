@@ -36,8 +36,17 @@ async function insertSeed(db: Db) {
   ]);
 }
 
-/** Creates the synthetic demo data the first time the API is used. */
+/**
+ * Auto-seeding is OFF unless SEED_DEMO_DATA=true. It used to run on any API call and silently wrote demo
+ * rows into whatever database DATABASE_URL points at; it must never fire during a demo or on shared data.
+ */
+export function autoSeedEnabled(): boolean {
+  return process.env.SEED_DEMO_DATA === "true";
+}
+
+/** Creates the synthetic demo data the first time the API is used, only when SEED_DEMO_DATA=true. */
 export async function ensureSeeded(db: Db) {
+  if (!autoSeedEnabled()) return;
   const existing = await db.select({ id: clients.id }).from(clients).where(eq(clients.id, CLIENT_ID));
   if (existing.length === 0) await insertSeed(db);
 }

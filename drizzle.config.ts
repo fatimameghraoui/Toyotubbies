@@ -11,5 +11,7 @@ export default defineConfig({
   schema: "./lib/db/schema.ts",
   out: "./drizzle",
   dialect: "postgresql",
+  // PostGIS owns spatial_ref_sys etc.; without this filter, push offers to drop them.
+  extensionsFilters: ["postgis"],
   dbCredentials: { url: process.env.DATABASE_URL ?? "" },
 });

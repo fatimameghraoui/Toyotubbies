@@ -30,7 +30,7 @@ const reminderId = (installmentId: string, today: string) => `rem-${installmentI
 
 export async function getOverview(db: Db): Promise<AdminOverview> {
   await ensureSeeded(db);
-  await getStore(db); // seeds the cashier catalogue on a fresh database
+  await getStore(db); // seeds the cashier catalogue on a fresh database when SEED_DEMO_DATA=true
   const today = todayIso();
 
   const [clientRows, storeRows, planRows, instRows, saleRows, paymentRows, requestRows, reminderRows] = await db.batch([

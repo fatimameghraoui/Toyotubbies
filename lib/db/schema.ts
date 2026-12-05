@@ -1,31 +1,63 @@
 // Postgres schema (Neon) — see docs/contracts.md. Amounts are integer DA; dates are ISO strings.
-import { boolean, date, doublePrecision, integer, pgTable, serial, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import {
+  boolean,
+  customType,
+  date,
+  doublePrecision,
+  index,
+  integer,
+  pgTable,
+  serial,
+  text,
+  timestamp,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
 
-export const clients = pgTable("clients", {
-  id: text("id").primaryKey(),
-  firstName: text("first_name").notNull(),
-  lastName: text("last_name").notNull(),
-  phoneDigits: text("phone_digits").notNull(),
-  wilaya: text("wilaya").notNull(),
-  levelCapDa: integer("level_cap_da").notNull(),
-  balanceDa: integer("balance_da").notNull().default(0),
-  frozen: boolean("frozen").notNull().default(false),
-  lat: doublePrecision("lat").notNull(),
-  lng: doublePrecision("lng").notNull(),
-});
+/**
+ * PostGIS point in WGS 84 (postgis extension, db/migrations/0001). Read back as hex EWKB.
+ * The real column is geography(Point,4326), created by the migration. Keep dataType exactly "geography":
+ * drizzle-kit introspects extension types by bare name, and any other spelling makes push emit a broken ALTER.
+ */
+const geography = customType<{ data: string }>({ dataType: () => "geography" });
+/** Computed by Postgres from lat/lng, so it cannot drift and the app never writes it. Query with ST_DWithin (GIST). */
+const geogFromLatLng = () => geography("geog").generatedAlwaysAs(sql`ST_SetSRID(ST_MakePoint(lng, lat), 4326)::geography`);
 
-export const partnerStores = pgTable("partner_stores", {
-  id: text("id").primaryKey(),
-  name: text("name").notNull(),
-  category: text("category").notNull(),
-  address: text("address").notNull(),
-  commune: text("commune").notNull(),
-  wilaya: text("wilaya").notNull(),
-  lat: doublePrecision("lat").notNull(),
-  lng: doublePrecision("lng").notNull(),
-  openingHours: text("opening_hours").notNull(),
-  maxBasketDa: integer("max_basket_da").notNull(),
-});
+export const clients = pgTable(
+  "clients",
+  {
+    id: text("id").primaryKey(),
+    firstName: text("first_name").notNull(),
+    lastName: text("last_name").notNull(),
+    phoneDigits: text("phone_digits").notNull(),
+    wilaya: text("wilaya").notNull(),
+    levelCapDa: integer("level_cap_da").notNull(),
+    balanceDa: integer("balance_da").notNull().default(0),
+    frozen: boolean("frozen").notNull().default(false),
+    lat: doublePrecision("lat").notNull(),
+    lng: doublePrecision("lng").notNull(),
+    geog: geogFromLatLng(),
+  },
+  (t) => [index("clients_geog_idx").using("gist", t.geog)],
+);
+
+export const partnerStores = pgTable(
+  "partner_stores",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    category: text("category").notNull(),
+    address: text("address").notNull(),
+    commune: text("commune").notNull(),
+    wilaya: text("wilaya").notNull(),
+    lat: doublePrecision("lat").notNull(),
+    lng: doublePrecision("lng").notNull(),
+    openingHours: text("opening_hours").notNull(),
+    maxBasketDa: integer("max_basket_da").notNull(),
+    geog: geogFromLatLng(),
+  },
+  (t) => [index("partner_stores_geog_idx").using("gist", t.geog)],
+);
 
 export const plans = pgTable("plans", {
   id: text("id").primaryKey(),
@@ -158,3 +190,31 @@ export const sales = pgTable("sales", {
   openedAt: timestamp("opened_at", { withTimezone: true }),
   acceptedAt: timestamp("accepted_at", { withTimezone: true }),
 });
+
+/**
+ * Expansion engine output (docs/admin-expansion-engine.md §10, scored on a 250 m grid).
+ * One row per (cell, category); rewritten wholesale by scripts/score-grid.ts. Created by db/migrations/0002.
+ */
+export const expansionGrid = pgTable(
+  "expansion_grid",
+  {
+    cellId: text("cell_id").notNull(),
+    category: text("category").notNull(),
+    lat: doublePrecision("lat").notNull(),
+    lng: doublePrecision("lng").notNull(),
+    geog: geogFromLatLng(),
+    /** Distance-decayed count of clients with no partner of this category within 1 km. */
+    dK: doublePrecision("d_k").notNull(),
+    partners1km: integer("partners_1km").notNull(),
+    acqCostDa: doublePrecision("acq_cost_da").notNull(),
+    basketDa: doublePrecision("basket_da"),
+    /** Expected monthly contribution in DA (model estimate, assumption-driven). */
+    expectedDa: doublePrecision("expected_da"),
+    scoredAt: timestamp("scored_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("expansion_grid_cell_category").on(t.cellId, t.category),
+    index("expansion_grid_geog_idx").using("gist", t.geog),
+    index("expansion_grid_expected_idx").on(t.category, t.expectedDa.desc()),
+  ],
+);

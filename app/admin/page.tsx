@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { DailyColumns, Funnel, RepaymentBar } from "@/components/admin/charts";
 import { adminCopy } from "@/lib/admin/copy";
+import { COMMISSION_RATE } from "@/lib/business";
 import { DAILY_WINDOW, type AdminOverview, type LateRow, type RequestRow } from "@/lib/admin/types";
 import type { ApiError } from "@/lib/client-side/state";
 import { formatDa } from "@/lib/client-side/format";
@@ -13,7 +14,8 @@ import { cn } from "@/lib/utils";
 // CEO console: live analytics from Neon + the two human actions the team owns (late-payment
 // reminders, client requests). Every figure is defined in lib/server/admin-repo.ts.
 const t = adminCopy;
-const DEFAULT_COMMISSION_PCT = 5;
+/** Starting value of the editable commission field, from the shared business config (lib/business.ts). */
+const DEFAULT_COMMISSION_PCT = Math.round(COMMISSION_RATE * 1000) / 10;
 
 async function call<T>(path: string, init?: { method: string; body: unknown }): Promise<{ ok: true; data: T } | { ok: false; message: string }> {
   try {

@@ -22,14 +22,16 @@ import {
 import { availableCapDa, offerBlock } from "@/lib/client-side/ledger";
 import { buildPlan, demoClient, todayIso } from "@/lib/mock/client-side";
 import { seedProductRows } from "@/lib/mock/products";
-import { ApiFailure, loadState } from "./client-repo";
+import { ApiFailure, autoSeedEnabled, loadState } from "./client-repo";
 import { seedStoreRows } from "./seed";
 
 const { partnerStores, products, sales, plans, installments } = schema;
 
 // Catalogue ------------------------------------------------------------------------------------
 
+/** Seeds the cashier store and catalogue on an empty database, only when SEED_DEMO_DATA=true. */
 async function ensureCatalog(db: Db) {
+  if (!autoSeedEnabled()) return;
   const [row] = await db.select({ n: sql<number>`count(*)::int` }).from(products).where(eq(products.storeId, CAISSE_STORE_ID));
   if (row && row.n > 0) return;
   await db.batch([
